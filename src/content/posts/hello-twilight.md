@@ -1,6 +1,6 @@
 ---
 title: 欢迎来到 yzsnow 的博客
-published: 2026-12-14
+published: 2026-12-13
 description: 博客正式基于 Astro + Twilight 搭建并托管于 GitHub Pages，记录本站的功能特性与后续写作计划。
 tags:
 - 博客
