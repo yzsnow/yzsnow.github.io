@@ -1,10 +1,13 @@
 ---
-title: "欢迎来到 yzsnow 的博客"
+title: 欢迎来到 yzsnow 的博客
 published: 2026-12-14
-description: "博客正式基于 Astro + Twilight 搭建并托管于 GitHub Pages，记录本站的功能特性与后续写作计划。"
-tags: ["博客", "Astro", "GitHub Pages"]
-category: "随笔"
-pinned: true
+description: 博客正式基于 Astro + Twilight 搭建并托管于 GitHub Pages，记录本站的功能特性与后续写作计划。
+tags:
+- 博客
+- Astro
+- GitHub Pages
+category: 随笔
+pinned: false
 draft: false
 ---
 
