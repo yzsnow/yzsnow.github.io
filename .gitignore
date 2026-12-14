@@ -20,3 +20,8 @@ pnpm-debug.log*
 # private config
 .env
 .agents/
+
+# standalone desktop app build artifacts
+studio-app/src-tauri/target/
+studio-app/dist/
+studio-app/node_modules/

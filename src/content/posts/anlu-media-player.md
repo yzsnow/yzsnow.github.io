@@ -1,19 +1,22 @@
 ---
-title: "基于安路 FPGA 的智能多媒体应急信息展示终端系统（2026 嵌赛国二）"
+title: 2026年嵌赛FPGA创新设计竞赛国二等奖作品
 published: 2026-12-14
-description: "2026 年第九届全国大学生嵌入式芯片与系统设计竞赛 FPGA 安路赛道选题一国二作品：纯 FPGA 实现双路独立 HDMI、任意分辨率 BMP 硬件缩放、1024 点硬件 FFT 频谱与应急报警抢占。"
-cover: "/assets/images/posts/anlu-media-player/dual-screen-demo.jpg"
-coverInContent: false
-category: "项目展示"
-tags: ["FPGA", "安路", "Verilog", "嵌入式竞赛", "HDMI"]
-sourceLink: "https://github.com/yzsnow/anlu_media_player"
+description: 2026 年第九届全国大学生嵌入式芯片与系统设计竞赛 FPGA 安路赛道选题一国二作品：纯 FPGA 实现双路独立 HDMI、任意分辨率 BMP 硬件缩放、1024 点硬件 FFT 频谱与应急报警抢占。
+tags:
+- FPGA
+- 安路
+- Verilog
+- 嵌入式竞赛
+- HDMI
+category: 项目展示
+cover: /assets/images/posts/anlu-media-player/certificate.jpg
 pinned: false
 draft: false
 ---
 
 ## 项目简介
 
-本项目是 **2026 年（第九届）全国大学生嵌入式芯片与系统设计竞赛 FPGA 创新设计赛道（安路赛道选题一）** 的参赛作品《**智能多媒体应急信息展示终端系统**》，最终在南京全国总决赛中获得了 **全国二等奖**。
+本项目是 **2026 年（第九届）全国大学生嵌入式芯片与系统设计竞赛 FPGA 创新设计赛道（安路赛道选题一）** 的参赛作品《**智能多媒体应急信息展示终端系统**》，最终在全国总决赛中获得了 **全国二等奖**。
 
 系统基于 **安路 EG4S20BG256（HX4S20C 开发板）** 打造，**完全不依赖外挂 MCU**，在单颗 FPGA 芯片内用纯 RTL 逻辑集成了 FAT32 文件系统解析、任意分辨率 BMP 硬件缩放、SDRAM 6 帧槽预取、双路独立 HDMI 输出、1024 点硬件 FFT 音频频谱、多传感器应急报警抢占以及掉电设置记忆等完整功能。
 
@@ -70,12 +73,11 @@ draft: false
 
 ## 南京国赛留念
 
-2026 年 11 月，带着这套系统来到南京江北新区参加全国总决赛，正好赶上 FPGA 创新设计竞赛国赛十周年，收获满满，也留下了非常难忘的回忆。
+2026 年 11 月，参加了FPGA 创新设计竞赛国赛十周年，收获满满，也留下了非常难忘的回忆。
 
 ![2026 第九届全国大学生嵌入式芯片与系统设计竞赛全国总决赛现场](/assets/images/posts/anlu-media-player/finals-backdrop.jpg)
 
 ![2017–2026 FPGA 创新设计竞赛国赛十周年纪念牌](/assets/images/posts/anlu-media-player/badge-10th.jpg)
 
 ![全国总决赛二等奖荣誉证书](/assets/images/posts/anlu-media-player/certificate.jpg)
-
-感谢指导老师白鸿一老师的悉心指导，也感谢队友黄海晗同学一路并肩熬夜调板子、赶仿真。如果对安路 FPGA、纯逻辑 HDMI/SDRAM/FFT 或嵌赛复刻感兴趣，欢迎到 [GitHub 仓库](https://github.com/yzsnow/anlu_media_player) 交流或点个 Star！
+如果对安路 FPGA、纯逻辑 HDMI/SDRAM/FFT 或嵌赛复刻感兴趣，欢迎到 [GitHub 仓库](https://github.com/yzsnow/anlu_media_player) 交流或点个 Star！

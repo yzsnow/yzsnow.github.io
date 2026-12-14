@@ -1,0 +1,1668 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Twilight Studio · 博客管理与推送中心</title>
+    <style>
+        :root {
+            --bg: #0b0e17;
+            --bg-mesh-1: rgba(124, 140, 255, 0.16);
+            --bg-mesh-2: rgba(56, 189, 248, 0.12);
+            --bg-mesh-3: rgba(168, 85, 247, 0.12);
+            --header-bg: rgba(15, 19, 32, 0.86);
+            --subbar-bg: rgba(12, 16, 28, 0.7);
+            --bg-elev: rgba(20, 25, 40, 0.82);
+            --bg-elev-strong: rgba(24, 30, 48, 0.94);
+            --surface-soft: rgba(255, 255, 255, 0.045);
+            --surface-hover: rgba(255, 255, 255, 0.09);
+            --input-bg: rgba(10, 13, 24, 0.82);
+            --editor-bg: #0d1220;
+            --preview-bg: #111729;
+            --pane-header-bg: rgba(255, 255, 255, 0.04);
+            --code-bg: rgba(5, 8, 16, 0.72);
+            --inline-code-bg: rgba(124, 140, 255, 0.2);
+            --inline-code-text: #c7d2fe;
+            --quote-bg: rgba(124, 140, 255, 0.1);
+            --table-head-bg: rgba(124, 140, 255, 0.12);
+            --table-stripe-bg: rgba(255, 255, 255, 0.025);
+            --border: rgba(255, 255, 255, 0.12);
+            --border-subtle: rgba(255, 255, 255, 0.07);
+            --border-hover: rgba(139, 164, 255, 0.5);
+            --text: rgba(255, 255, 255, 0.94);
+            --text-strong: #ffffff;
+            --text-muted: rgba(255, 255, 255, 0.62);
+            --primary: #7c8cff;
+            --primary-hover: #94a1ff;
+            --primary-soft: rgba(124, 140, 255, 0.18);
+            --success: #34d399;
+            --success-soft: rgba(52, 211, 153, 0.18);
+            --success-text: #6ee7b7;
+            --warning: #fbbf24;
+            --danger: #f87171;
+            --danger-soft: rgba(248, 113, 113, 0.15);
+            --danger-text: #fca5a5;
+            --shadow: 0 16px 40px -14px rgba(0, 0, 0, 0.55);
+            --inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+            --log-bg: #070a12;
+            --log-text: #cbd5e1;
+            --scroll-thumb: rgba(255, 255, 255, 0.18);
+            --scroll-thumb-hover: rgba(255, 255, 255, 0.3);
+            --radius: 14px;
+        }
+
+        :root[data-theme="light"] {
+            --bg: #f3f5fa;
+            --bg-mesh-1: rgba(99, 102, 241, 0.12);
+            --bg-mesh-2: rgba(14, 165, 233, 0.10);
+            --bg-mesh-3: rgba(168, 85, 247, 0.08);
+            --header-bg: rgba(255, 255, 255, 0.88);
+            --subbar-bg: rgba(248, 250, 255, 0.85);
+            --bg-elev: rgba(255, 255, 255, 0.92);
+            --bg-elev-strong: #ffffff;
+            --surface-soft: rgba(15, 23, 42, 0.035);
+            --surface-hover: rgba(15, 23, 42, 0.07);
+            --input-bg: #ffffff;
+            --editor-bg: #fafbfe;
+            --preview-bg: #ffffff;
+            --pane-header-bg: #f1f5fb;
+            --code-bg: #f1f5f9;
+            --inline-code-bg: rgba(79, 70, 229, 0.1);
+            --inline-code-text: #4338ca;
+            --quote-bg: rgba(79, 70, 229, 0.06);
+            --table-head-bg: #eef2ff;
+            --table-stripe-bg: rgba(15, 23, 42, 0.02);
+            --border: rgba(15, 23, 42, 0.12);
+            --border-subtle: rgba(15, 23, 42, 0.07);
+            --border-hover: rgba(79, 70, 229, 0.45);
+            --text: #1e293b;
+            --text-strong: #0f172a;
+            --text-muted: #64748b;
+            --primary: #5568fe;
+            --primary-hover: #4254eb;
+            --primary-soft: rgba(85, 104, 254, 0.12);
+            --success: #059669;
+            --success-soft: rgba(16, 185, 129, 0.14);
+            --success-text: #047857;
+            --warning: #d97706;
+            --danger: #dc2626;
+            --danger-soft: rgba(239, 68, 68, 0.1);
+            --danger-text: #b91c1c;
+            --shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12);
+            --inset-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+            --log-bg: #0f172a;
+            --log-text: #e2e8f0;
+            --scroll-thumb: rgba(15, 23, 42, 0.18);
+            --scroll-thumb-hover: rgba(15, 23, 42, 0.32);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background:
+                radial-gradient(50rem 36rem at 12% 10%, var(--bg-mesh-1), transparent 70%),
+                radial-gradient(46rem 34rem at 88% 18%, var(--bg-mesh-2), transparent 70%),
+                radial-gradient(42rem 32rem at 55% 92%, var(--bg-mesh-3), transparent 75%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            user-select: none;
+            transition: background-color 0.22s ease, color 0.22s ease;
+        }
+        input, textarea, .md-preview, .log-box, .change-row { user-select: text; }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 30;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: var(--header-bg);
+            backdrop-filter: blur(18px) saturate(160%);
+            border-bottom: 1px solid var(--border);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: 700;
+            font-size: 15px;
+            letter-spacing: 0.2px;
+            white-space: nowrap;
+            color: var(--text-strong);
+        }
+        .brand-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 999px;
+            background: var(--primary);
+            box-shadow: 0 0 12px var(--primary);
+        }
+        .tabs {
+            display: flex;
+            gap: 5px;
+            padding: 4px;
+            border-radius: 999px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border);
+        }
+        .tab-btn {
+            border: 0;
+            background: transparent;
+            color: var(--text-muted);
+            padding: 6px 15px;
+            border-radius: 999px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.18s ease;
+        }
+        .tab-btn:hover { color: var(--text-strong); }
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(85, 104, 254, 0.35);
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            flex-wrap: wrap;
+        }
+        .workspace-bar {
+            padding: 6px 18px;
+            background: var(--subbar-bg);
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+        .workspace-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 0;
+        }
+        .workspace-path {
+            color: var(--text-strong);
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 12px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 520px;
+        }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--success-soft);
+            color: var(--success-text);
+        }
+        .status-pill.invalid {
+            background: var(--danger-soft);
+            color: var(--danger-text);
+        }
+        .btn {
+            border: 1px solid var(--border);
+            background: var(--surface-soft);
+            color: var(--text);
+            padding: 6px 12px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .btn-sm { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+        .btn:hover {
+            background: var(--surface-hover);
+            border-color: var(--border-hover);
+        }
+        .btn-primary {
+            background: var(--primary);
+            border-color: transparent;
+            color: #fff;
+        }
+        .btn-primary:hover { background: var(--primary-hover); border-color: transparent; color: #fff; }
+        .btn-success {
+            background: var(--success-soft);
+            border-color: rgba(52, 211, 153, 0.45);
+            color: var(--success-text);
+        }
+        .btn-danger {
+            background: var(--danger-soft);
+            border-color: rgba(248, 113, 113, 0.4);
+            color: var(--danger-text);
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        main {
+            flex: 1;
+            padding: 14px 18px;
+            max-width: 1620px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .view { display: none; }
+        .view.active { display: block; }
+        .glass-panel {
+            background: var(--bg-elev);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            backdrop-filter: blur(18px) saturate(160%);
+            box-shadow: var(--inset-highlight), var(--shadow);
+        }
+
+        /* 文章管理布局 */
+        .posts-layout {
+            display: grid;
+            grid-template-columns: 290px 1fr;
+            gap: 14px;
+            height: calc(100vh - 122px);
+            min-height: 580px;
+        }
+        .posts-layout.focus-mode {
+            grid-template-columns: 1fr;
+        }
+        .posts-layout.focus-mode .sidebar-panel {
+            display: none;
+        }
+        .sidebar-panel {
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 100%;
+            overflow: hidden;
+        }
+        .post-list {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-right: 2px;
+        }
+        .post-item {
+            padding: 10px 12px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: var(--surface-soft);
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+        .post-item:hover {
+            background: var(--surface-hover);
+            border-color: var(--border);
+        }
+        .post-item.active {
+            background: var(--primary-soft);
+            border-color: var(--primary);
+        }
+        .post-item-title {
+            font-weight: 600;
+            font-size: 13.5px;
+            color: var(--text-strong);
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .post-item-meta {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .badge {
+            font-size: 10.5px;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-weight: 600;
+        }
+        .badge-pin { background: var(--primary-soft); color: var(--primary); }
+        .badge-draft { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+
+        .editor-panel {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            height: 100%;
+            overflow: hidden;
+        }
+        .meta-section {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 11px 12px;
+            border-radius: 11px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-subtle);
+        }
+        .meta-section.collapsed { display: none; }
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .field.span-2 { grid-column: span 2; }
+        .field.span-4 { grid-column: span 4; }
+        label {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+        input[type="text"], input[type="date"], input[type="number"], select, textarea {
+            width: 100%;
+            background: var(--input-bg);
+            border: 1px solid var(--border);
+            color: var(--text-strong);
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-size: 13px;
+            outline: none;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+            font-family: inherit;
+        }
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--primary-soft);
+        }
+        .input-group { display: flex; gap: 6px; }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            font-size: 12.5px;
+            flex-wrap: wrap;
+        }
+        .checkbox-row label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text);
+            cursor: pointer;
+            font-size: 12.5px;
+        }
+
+        /* Markdown 快捷工具栏 */
+        .md-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            padding: 6px 10px;
+            border-radius: 10px;
+            background: var(--pane-header-bg);
+            border: 1px solid var(--border);
+        }
+        .md-tool-group {
+            display: flex;
+            align-items: center;
+            gap: 3px;
+            flex-wrap: wrap;
+        }
+        .md-tool-btn {
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text);
+            padding: 4px 8px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.14s ease;
+        }
+        .md-tool-btn:hover {
+            background: var(--surface-hover);
+            border-color: var(--border);
+            color: var(--text-strong);
+        }
+        .md-tool-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+        .md-tool-sep {
+            width: 1px;
+            height: 16px;
+            background: var(--border);
+            margin: 0 4px;
+        }
+        .editor-stats {
+            font-size: 12px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        /* 编辑器与预览分栏容器 */
+        .editor-split {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            flex: 1;
+            min-height: 0;
+        }
+        .editor-split.mode-edit { grid-template-columns: 1fr; }
+        .editor-split.mode-edit .preview-pane { display: none; }
+        .editor-split.mode-preview { grid-template-columns: 1fr; }
+        .editor-split.mode-preview .source-pane { display: none; }
+
+        .pane-card {
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            min-height: 0;
+            box-shadow: 0 4px 16px -8px rgba(0, 0, 0, 0.25);
+        }
+        .pane-card:focus-within {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--primary-soft);
+        }
+        .pane-header {
+            padding: 7px 14px;
+            background: var(--pane-header-bg);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+        .pane-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-strong);
+        }
+        .pane-tag::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 999px;
+            background: var(--primary);
+        }
+        .preview-pane .pane-tag::before {
+            background: var(--success);
+        }
+
+        .md-input {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            border: 0 !important;
+            border-radius: 0 !important;
+            box-shadow: none !important;
+            resize: none;
+            background: var(--editor-bg);
+            color: var(--text-strong);
+            padding: 18px 20px;
+            line-height: 1.85;
+            font-family: "JetBrains Mono", "Cascadia Code", Consolas, "PingFang SC", "Microsoft YaHei", monospace;
+            font-size: 14.5px;
+            letter-spacing: 0.01em;
+            tab-size: 4;
+        }
+        .md-input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.7;
+        }
+
+        /* 预览区强化排版 */
+        .md-preview {
+            flex: 1;
+            background: var(--preview-bg);
+            color: var(--text);
+            padding: 20px 24px;
+            overflow-y: auto;
+            line-height: 1.85;
+            font-size: 15px;
+            word-wrap: break-word;
+        }
+        .md-preview > :first-child { margin-top: 0; }
+        .md-preview h1 {
+            font-size: 1.8em;
+            font-weight: 800;
+            color: var(--text-strong);
+            margin: 1.1em 0 0.6em;
+            padding-bottom: 0.35em;
+            border-bottom: 2px solid var(--border);
+            letter-spacing: -0.01em;
+        }
+        .md-preview h2 {
+            font-size: 1.42em;
+            font-weight: 700;
+            color: var(--text-strong);
+            margin: 1.25em 0 0.55em;
+            padding-left: 11px;
+            border-left: 4px solid var(--primary);
+            line-height: 1.4;
+        }
+        .md-preview h3 {
+            font-size: 1.18em;
+            font-weight: 700;
+            color: var(--text-strong);
+            margin: 1.1em 0 0.45em;
+        }
+        .md-preview h4, .md-preview h5, .md-preview h6 {
+            font-weight: 700;
+            color: var(--text-strong);
+            margin: 1em 0 0.4em;
+        }
+        .md-preview p { margin: 0.75em 0; }
+        .md-preview strong { color: var(--text-strong); font-weight: 700; }
+        .md-preview a {
+            color: var(--primary);
+            text-decoration: none;
+            border-bottom: 1px dashed var(--primary);
+        }
+        .md-preview a:hover { border-bottom-style: solid; }
+        .md-preview ul, .md-preview ol {
+            padding-left: 1.6em;
+            margin: 0.7em 0;
+        }
+        .md-preview li { margin: 0.3em 0; }
+        .md-preview li input[type="checkbox"] {
+            margin-right: 6px;
+            accent-color: var(--primary);
+        }
+        .md-preview pre {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            padding: 14px 16px;
+            border-radius: 10px;
+            overflow-x: auto;
+            margin: 1em 0;
+            line-height: 1.65;
+        }
+        .md-preview code {
+            background: var(--inline-code-bg);
+            color: var(--inline-code-text);
+            padding: 2px 6px;
+            border-radius: 5px;
+            font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+            font-size: 0.88em;
+        }
+        .md-preview pre code {
+            background: transparent;
+            color: var(--text-strong);
+            padding: 0;
+            font-size: 13.5px;
+        }
+        .md-preview img {
+            max-width: 100%;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+            margin: 10px 0;
+            display: block;
+        }
+        .md-preview blockquote {
+            border-left: 4px solid var(--primary);
+            margin: 1em 0;
+            padding: 10px 16px;
+            color: var(--text);
+            background: var(--quote-bg);
+            border-radius: 0 10px 10px 0;
+        }
+        .md-preview blockquote > :first-child { margin-top: 0; }
+        .md-preview blockquote > :last-child { margin-bottom: 0; }
+        .md-preview hr {
+            border: 0;
+            height: 1px;
+            background: var(--border);
+            margin: 1.5em 0;
+        }
+        .md-preview table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 1em 0;
+            font-size: 14px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid var(--border);
+        }
+        .md-preview th {
+            background: var(--table-head-bg);
+            color: var(--text-strong);
+            font-weight: 700;
+        }
+        .md-preview th, .md-preview td {
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            text-align: left;
+        }
+        .md-preview tbody tr:nth-child(even) {
+            background: var(--table-stripe-bg);
+        }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .settings-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+        .card-pad { padding: 18px; }
+        .section-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-strong);
+            margin: 0 0 12px 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 15px;
+            border-radius: 99px;
+            background: var(--primary);
+        }
+        .log-box {
+            background: var(--log-bg);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 13px;
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            white-space: pre-wrap;
+            max-height: 360px;
+            overflow-y: auto;
+            color: var(--log-text);
+        }
+        .change-list {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            max-height: 220px;
+            overflow-y: auto;
+            margin-bottom: 12px;
+        }
+        .change-row {
+            font-family: "JetBrains Mono", Consolas, monospace;
+            font-size: 12px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-subtle);
+        }
+        .about-editor {
+            flex: 1;
+            min-height: 440px;
+            border: 1px solid var(--border) !important;
+            border-radius: 10px !important;
+        }
+        .toast {
+            position: fixed;
+            right: 20px;
+            bottom: 20px;
+            z-index: 100;
+            padding: 10px 15px;
+            border-radius: 11px;
+            background: var(--bg-elev-strong);
+            color: var(--text-strong);
+            border: 1px solid var(--border);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+            font-size: 13px;
+            opacity: 0;
+            transform: translateY(10px);
+            pointer-events: none;
+            transition: all 0.2s ease;
+        }
+        .toast.show { opacity: 1; transform: translateY(0); }
+
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 99px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+        @media (max-width: 1020px) {
+            .posts-layout { grid-template-columns: 1fr; height: auto; }
+            .editor-split, .settings-grid { grid-template-columns: 1fr; }
+            .meta-grid { grid-template-columns: 1fr 1fr; }
+            .pane-card { min-height: 360px; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <span class="brand-dot"></span>
+            <span>Twilight Studio</span>
+            <span style="font-size: 11.5px; font-weight: 500; color: var(--text-muted);">桌面独立版</span>
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" data-tab="posts">文章写作台</button>
+            <button class="tab-btn" data-tab="settings">站点配置</button>
+            <button class="tab-btn" data-tab="publish">构建与一键推送</button>
+        </div>
+
+        <div class="header-actions">
+            <button class="btn" id="themeToggleBtn" title="切换亮色/暗色主题">☀️ 浅色模式</button>
+            <button class="btn" id="toggleDevServerBtn" title="一键启动或停止本地 Astro 预览服务">▶ 启动本地预览</button>
+            <button class="btn" id="openLocalPreviewBtn" title="在浏览器打开 http://127.0.0.1:4321/">🌐 打开预览</button>
+            <button class="btn" id="openOnlineBlogBtn">☁ 线上博客</button>
+            <button class="btn btn-primary" id="quickPublishTabBtn">🚀 去推送上线</button>
+        </div>
+    </header>
+
+    <div class="workspace-bar">
+        <div class="workspace-left">
+            <span>博客仓库：</span>
+            <span class="workspace-path" id="workspacePathLabel">检测中...</span>
+            <span class="status-pill" id="workspaceStatusPill">已连接</span>
+        </div>
+        <div style="display: flex; gap: 6px;">
+            <button class="btn btn-sm" id="openWorkspaceDirBtn">📂 打开目录</button>
+            <button class="btn btn-sm" id="pickWorkspaceBtn">🔄 切换仓库</button>
+        </div>
+    </div>
+
+    <main>
+        <!-- 1. 文章管理与写作台 -->
+        <section class="view active" id="view-posts">
+            <div class="posts-layout" id="postsLayout">
+                <aside class="glass-panel sidebar-panel">
+                    <div style="display: flex; gap: 7px;">
+                        <button class="btn btn-primary" style="flex: 1; justify-content: center;" id="newPostBtn">+ 新建文章</button>
+                        <button class="btn" id="importMdBtn" title="从电脑导入 .md 文件">导入 MD</button>
+                        <input type="file" id="importMdInput" accept=".md,.mdx,.txt" style="display: none;" />
+                    </div>
+                    <input type="text" id="postSearchInput" placeholder="搜索文章标题 / 分类 / 标签..." />
+                    <div style="font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between;">
+                        <span id="postCountLabel">共 0 篇文章</span>
+                        <span id="postStatsLabel"></span>
+                    </div>
+                    <div class="post-list" id="postList"></div>
+                </aside>
+
+                <div class="glass-panel editor-panel">
+                    <div class="toolbar">
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <strong id="editorModeLabel" style="font-size: 15px; color: var(--text-strong);">新建文章</strong>
+                            <span id="currentSlugBadge" style="font-size: 12px; color: var(--text-muted); font-family: Consolas, monospace;"></span>
+                        </div>
+                        <div style="display: flex; gap: 7px; flex-wrap: wrap;">
+                            <button class="btn btn-sm" id="toggleMetaBtn" title="收起或展开文章元信息，扩大编辑视野">⬆ 收起信息</button>
+                            <button class="btn btn-sm" id="toggleFocusBtn" title="隐藏左侧文章列表进入专注写作">⛶ 专注写作</button>
+                            <button class="btn btn-sm" id="uploadImgBtn">🖼 插入图片</button>
+                            <input type="file" id="uploadImgInput" accept="image/*" style="display: none;" />
+                            <input type="file" id="uploadCoverInput" accept="image/*" style="display: none;" />
+                            <button class="btn btn-sm btn-danger" id="deletePostBtn" style="display: none;">删除</button>
+                            <button class="btn btn-sm btn-primary" id="savePostBtn">💾 保存 (Ctrl+S)</button>
+                        </div>
+                    </div>
+
+                    <div class="meta-section" id="metaSection">
+                        <div class="meta-grid">
+                            <div class="field span-2">
+                                <label>文章标题</label>
+                                <input type="text" id="fTitle" placeholder="例如：Astro 博客折腾笔记" />
+                            </div>
+                            <div class="field">
+                                <label>文件名 (Slug，支持子目录)</label>
+                                <input type="text" id="fSlug" placeholder="例如：my-first-post.md" />
+                            </div>
+                            <div class="field">
+                                <label>发布日期</label>
+                                <input type="date" id="fPublished" />
+                            </div>
+                            <div class="field">
+                                <label>分类</label>
+                                <input type="text" id="fCategory" placeholder="例如：技术 / 随笔" />
+                            </div>
+                            <div class="field">
+                                <label>标签（逗号分隔）</label>
+                                <input type="text" id="fTags" placeholder="Astro, 前端, 笔记" />
+                            </div>
+                            <div class="field span-2">
+                                <label>封面图 URL（可选）</label>
+                                <div class="input-group">
+                                    <input type="text" id="fCover" placeholder="/assets/images/uploads/..." />
+                                    <button class="btn btn-sm" id="uploadCoverBtn" type="button">上传封面</button>
+                                </div>
+                            </div>
+                            <div class="field span-4">
+                                <label>文章简介</label>
+                                <input type="text" id="fDesc" placeholder="一句话概括文章内容（将显示在首页卡片和 SEO 中）" />
+                            </div>
+                        </div>
+
+                        <div class="checkbox-row">
+                            <label><input type="checkbox" id="fPinned" /> 置顶到首页</label>
+                            <label><input type="checkbox" id="fDraft" /> 设为草稿（正式上线时隐藏）</label>
+                            <span style="margin-left: auto; font-size: 12px; color: var(--text-muted);">支持 Ctrl+V 直接粘贴截图上传 · Tab 键缩进</span>
+                        </div>
+                    </div>
+
+                    <!-- Markdown 快捷排版工具栏 -->
+                    <div class="md-toolbar">
+                        <div class="md-tool-group">
+                            <button class="md-tool-btn" data-md="h1" title="一级标题">H1</button>
+                            <button class="md-tool-btn" data-md="h2" title="二级标题">H2</button>
+                            <button class="md-tool-btn" data-md="h3" title="三级标题">H3</button>
+                            <span class="md-tool-sep"></span>
+                            <button class="md-tool-btn" data-md="bold" title="加粗"><strong>B</strong></button>
+                            <button class="md-tool-btn" data-md="italic" title="斜体"><em>I</em></button>
+                            <button class="md-tool-btn" data-md="strike" title="删除线"><s>S</s></button>
+                            <button class="md-tool-btn" data-md="inlineCode" title="行内代码">&lt;/&gt;</button>
+                            <span class="md-tool-sep"></span>
+                            <button class="md-tool-btn" data-md="quote" title="引用">“引用”</button>
+                            <button class="md-tool-btn" data-md="ul" title="无序列表">• 列表</button>
+                            <button class="md-tool-btn" data-md="task" title="待办事项">☑ 待办</button>
+                            <button class="md-tool-btn" data-md="codeBlock" title="代码块">代码块</button>
+                            <button class="md-tool-btn" data-md="link" title="插入链接">🔗 链接</button>
+                            <button class="md-tool-btn" data-md="table" title="插入表格">▦ 表格</button>
+                            <button class="md-tool-btn" data-md="hr" title="分割线">— 分割线</button>
+                        </div>
+
+                        <div class="md-tool-group">
+                            <span class="editor-stats" id="editorStats">0 字 · 约 1 分钟</span>
+                            <span class="md-tool-sep"></span>
+                            <button class="md-tool-btn active" data-view-mode="split" title="双栏同步预览">分屏</button>
+                            <button class="md-tool-btn" data-view-mode="edit" title="仅显示编辑区">仅编辑</button>
+                            <button class="md-tool-btn" data-view-mode="preview" title="仅显示渲染预览">仅预览</button>
+                        </div>
+                    </div>
+
+                    <div class="editor-split" id="editorSplit">
+                        <div class="pane-card source-pane">
+                            <div class="pane-header">
+                                <span class="pane-tag">Markdown 编辑区</span>
+                                <span>支持 Tab 缩进 / Ctrl+V 贴图</span>
+                            </div>
+                            <textarea class="md-input" id="fBody" placeholder="在这里使用 Markdown 写作..."></textarea>
+                        </div>
+
+                        <div class="pane-card preview-pane">
+                            <div class="pane-header">
+                                <span class="pane-tag">实时排版预览</span>
+                                <span>已同步滚动</span>
+                            </div>
+                            <div class="md-preview" id="mdPreview">
+                                <p style="color: var(--text-muted);">实时预览区...</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 站点配置 -->
+        <section class="view" id="view-settings">
+            <div class="settings-grid">
+                <div class="glass-panel card-pad">
+                    <h2 class="section-title">基础站点与外观配置 (twilight.config.yaml)</h2>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 11px;">
+                        <div class="field"><label>站点标题</label><input type="text" id="sTitle" /></div>
+                        <div class="field"><label>站点副标题</label><input type="text" id="sSubtitle" /></div>
+                        <div class="field" style="grid-column: span 2;"><label>站点 URL</label><input type="text" id="sURL" /></div>
+                        <div class="field"><label>作者名称</label><input type="text" id="sProfileName" /></div>
+                        <div class="field"><label>建站日期 (运行时间起点)</label><input type="date" id="sStartDate" /></div>
+                        <div class="field" style="grid-column: span 2;"><label>个人简介</label><input type="text" id="sProfileBio" /></div>
+                        <div class="field"><label>主题默认色相 (0-360)</label><input type="number" id="sHue" min="0" max="360" /></div>
+                        <div class="field">
+                            <label>默认主题模式</label>
+                            <select id="sDefaultTheme">
+                                <option value="dark">深色 (dark)</option>
+                                <option value="light">浅色 (light)</option>
+                                <option value="system">跟随系统 (system)</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>默认壁纸模式</label>
+                            <select id="sWallpaperMode">
+                                <option value="banner">横幅壁纸 (banner)</option>
+                                <option value="fullscreen">全屏壁纸 (fullscreen)</option>
+                                <option value="none">纯色背景 (none)</option>
+                            </select>
+                        </div>
+                        <div class="field"><label>公告标题</label><input type="text" id="sAnnTitle" /></div>
+                        <div class="field" style="grid-column: span 2;"><label>公告内容</label><textarea id="sAnnContent" rows="2"></textarea></div>
+                    </div>
+
+                    <h2 class="section-title" style="margin-top: 20px;">Giscus 评论配置</h2>
+                    <div class="checkbox-row" style="margin-bottom: 10px;">
+                        <label><input type="checkbox" id="sGiscusEnable" /> 启用 Giscus 评论系统</label>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 11px;">
+                        <div class="field"><label>GitHub 仓库 (owner/repo)</label><input type="text" id="sGiscusRepo" /></div>
+                        <div class="field"><label>Discussions 分类</label><input type="text" id="sGiscusCategory" /></div>
+                        <div class="field"><label>Repo ID</label><input type="text" id="sGiscusRepoId" placeholder="在 giscus.app 获取" /></div>
+                        <div class="field"><label>Category ID</label><input type="text" id="sGiscusCategoryId" placeholder="在 giscus.app 获取" /></div>
+                    </div>
+                </div>
+
+                <div class="glass-panel card-pad" style="display: flex; flex-direction: column;">
+                    <h2 class="section-title">关于页内容 (src/content/about.md)</h2>
+                    <textarea id="sAboutMd" class="md-input about-editor"></textarea>
+                    <div style="margin-top: 14px; display: flex; justify-content: flex-end;">
+                        <button class="btn btn-primary" id="saveSettingsBtn">💾 保存配置与关于页 (Ctrl+S)</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 构建与一键推送上线 -->
+        <section class="view" id="view-publish">
+            <div class="settings-grid">
+                <div class="glass-panel card-pad">
+                    <h2 class="section-title">Git 仓库状态</h2>
+                    <div style="font-size: 13px; color: var(--text-muted); margin-bottom: 12px; line-height: 1.8;">
+                        <div>当前分支：<strong id="gitBranch" style="color: var(--text-strong);">-</strong></div>
+                        <div>远程仓库：<strong id="gitRemote" style="color: var(--text-strong); word-break: break-all;">-</strong></div>
+                    </div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+                        <span style="font-size: 13px; font-weight: 600;">待提交变更文件</span>
+                        <button class="btn btn-sm" id="refreshGitBtn">刷新状态</button>
+                    </div>
+                    <div class="change-list" id="gitChanges"></div>
+
+                    <h2 class="section-title" style="margin-top: 16px;">最近提交记录</h2>
+                    <div class="change-list" id="gitCommits"></div>
+                </div>
+
+                <div class="glass-panel card-pad" style="display: flex; flex-direction: column; gap: 13px;">
+                    <h2 class="section-title">一键构建 & 推送到 GitHub Pages</h2>
+                    <div class="field">
+                        <label>Commit 提交说明</label>
+                        <input type="text" id="commitMsgInput" placeholder="例如：docs: 发布新文章" />
+                    </div>
+                    <div class="checkbox-row">
+                        <label><input type="checkbox" id="skipBuildCheck" /> 跳过本地构建，直接提交推送（由 GitHub Actions 构建）</label>
+                    </div>
+                    <div style="display: flex; gap: 9px; flex-wrap: wrap;">
+                        <button class="btn" id="runBuildBtn">🔨 仅运行本地构建验证</button>
+                        <button class="btn btn-primary" id="publishNowBtn">🚀 一键提交并推送上线</button>
+                        <button class="btn btn-success" id="openActionsBtn">查看 Actions 进度</button>
+                    </div>
+                    <div>
+                        <label style="display: block; margin-bottom: 6px;">执行日志</label>
+                        <div class="log-box" id="publishLog">准备就绪。点击上方按钮开始本地构建或推送上线。</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+        const invoke = (cmd, args = {}) => window.__TAURI__.core.invoke(cmd, args);
+        const $ = (id) => document.getElementById(id);
+
+        let postsCache = [];
+        let currentOriginalSlug = "";
+        let previewTimer = null;
+        let currentWorkspacePath = "";
+        let currentSiteUrl = "https://yzsnow.github.io/";
+        let currentActionsUrl = "https://github.com/yzsnow/yzsnow.github.io/actions";
+        let devServerRunning = false;
+
+        // 亮暗主题切换与持久化
+        function applyTheme(theme) {
+            const finalTheme = theme === "light" ? "light" : "dark";
+            document.documentElement.setAttribute("data-theme", finalTheme);
+            localStorage.setItem("twilight_studio_theme", finalTheme);
+            $("themeToggleBtn").textContent = finalTheme === "light" ? "🌙 深色模式" : "☀️ 浅色模式";
+        }
+        applyTheme(localStorage.getItem("twilight_studio_theme") || "dark");
+        $("themeToggleBtn").addEventListener("click", () => {
+            const cur = document.documentElement.getAttribute("data-theme");
+            const next = cur === "light" ? "dark" : "light";
+            applyTheme(next);
+            showToast(next === "light" ? "☀️ 已切换至浅色模式" : "🌙 已切换至深色模式");
+        });
+
+        function showToast(msg) {
+            const el = $("toast");
+            el.textContent = msg;
+            el.classList.add("show");
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+        }
+
+        function todayStr() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+        }
+
+        function escapeHtml(str) {
+            return String(str || "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function rewritePreviewAssets(html) {
+            return html.replace(/src=(["'])\/(assets\/[^"']+)\1/g, 'src=$1http://twilight.localhost/$2$1');
+        }
+
+        function updateWordStats() {
+            const text = $("fBody").value || "";
+            const words = text.replace(/\s+/g, "").length;
+            const mins = Math.max(1, Math.ceil(words / 350));
+            $("editorStats").textContent = `${words} 字 · 约 ${mins} 分钟`;
+        }
+
+        // 收起/展开元信息 & 专注写作
+        $("toggleMetaBtn").addEventListener("click", () => {
+            const sec = $("metaSection");
+            const collapsed = sec.classList.toggle("collapsed");
+            $("toggleMetaBtn").textContent = collapsed ? "⬇ 展开信息" : "⬆ 收起信息";
+        });
+
+        $("toggleFocusBtn").addEventListener("click", () => {
+            const layout = $("postsLayout");
+            const focused = layout.classList.toggle("focus-mode");
+            $("toggleFocusBtn").textContent = focused ? "↙ 退出专注" : "⛶ 专注写作";
+        });
+
+        // 视图模式切换（分屏 / 仅编辑 / 仅预览）
+        document.querySelectorAll("[data-view-mode]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const mode = btn.dataset.viewMode;
+                const split = $("editorSplit");
+                split.classList.remove("mode-edit", "mode-preview");
+                if (mode === "edit") split.classList.add("mode-edit");
+                if (mode === "preview") split.classList.add("mode-preview");
+                document.querySelectorAll("[data-view-mode]").forEach((b) =>
+                    b.classList.toggle("active", b === btn)
+                );
+            });
+        });
+
+        // Markdown 快捷插入工具
+        function wrapSelection(textarea, prefix, suffix = "", placeholder = "") {
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const val = textarea.value;
+            const selected = val.slice(start, end) || placeholder;
+            const replacement = prefix + selected + suffix;
+            textarea.value = val.slice(0, start) + replacement + val.slice(end);
+            const cursorStart = start + prefix.length;
+            textarea.selectionStart = cursorStart;
+            textarea.selectionEnd = cursorStart + selected.length;
+            textarea.focus();
+            updateWordStats();
+            updatePreview();
+        }
+
+        document.querySelectorAll("[data-md]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+                const ta = $("fBody");
+                switch (btn.dataset.md) {
+                    case "h1": wrapSelection(ta, "\n# ", "\n", "一级标题"); break;
+                    case "h2": wrapSelection(ta, "\n## ", "\n", "二级标题"); break;
+                    case "h3": wrapSelection(ta, "\n### ", "\n", "三级标题"); break;
+                    case "bold": wrapSelection(ta, "**", "**", "加粗文字"); break;
+                    case "italic": wrapSelection(ta, "*", "*", "斜体文字"); break;
+                    case "strike": wrapSelection(ta, "~~", "~~", "删除线"); break;
+                    case "inlineCode": wrapSelection(ta, "`", "`", "code"); break;
+                    case "quote": wrapSelection(ta, "\n> ", "\n", "引用内容"); break;
+                    case "ul": wrapSelection(ta, "\n- ", "\n", "列表项"); break;
+                    case "task": wrapSelection(ta, "\n- [ ] ", "\n", "待办事项"); break;
+                    case "codeBlock": wrapSelection(ta, "\n```ts\n", "\n```\n", "// 在此编写代码"); break;
+                    case "link": wrapSelection(ta, "[", "](https://)", "链接文字"); break;
+                    case "hr": insertAtCursor(ta, "\n---\n"); break;
+                    case "table":
+                        insertAtCursor(ta, "\n| 列 1 | 列 2 | 列 3 |\n| --- | --- | --- |\n| 内容 | 内容 | 内容 |\n");
+                        break;
+                }
+            });
+        });
+
+        // Tab 键插入 4 空格
+        $("fBody").addEventListener("keydown", (e) => {
+            if (e.key === "Tab") {
+                e.preventDefault();
+                insertAtCursor($("fBody"), "    ");
+            }
+        });
+
+        // 编辑区与预览区同步滚动
+        $("fBody").addEventListener("scroll", () => {
+            const ta = $("fBody");
+            const pv = $("mdPreview");
+            const maxTa = ta.scrollHeight - ta.clientHeight;
+            const maxPv = pv.scrollHeight - pv.clientHeight;
+            if (maxTa > 0 && maxPv > 0) {
+                pv.scrollTop = (ta.scrollTop / maxTa) * maxPv;
+            }
+        });
+
+        // 工作区加载与切换
+        async function refreshWorkspace() {
+            const info = await invoke("get_workspace");
+            currentWorkspacePath = info.path;
+            $("workspacePathLabel").textContent = info.path;
+            $("workspacePathLabel").title = info.path;
+            const pill = $("workspaceStatusPill");
+            if (info.valid) {
+                pill.textContent = "已连接";
+                pill.classList.remove("invalid");
+            } else {
+                pill.textContent = "未检测到博客配置";
+                pill.classList.add("invalid");
+            }
+        }
+
+        $("pickWorkspaceBtn").addEventListener("click", async () => {
+            try {
+                const picked = await invoke("pick_workspace");
+                if (picked) {
+                    await refreshWorkspace();
+                    await loadPosts();
+                    if (postsCache.length > 0) await openPost(postsCache[0].slug);
+                    else resetNewPost();
+                    showToast("✅ 已切换博客仓库目录");
+                }
+            } catch (err) {
+                showToast(`切换失败：${err}`);
+            }
+        });
+
+        $("openWorkspaceDirBtn").addEventListener("click", async () => {
+            if (currentWorkspacePath) {
+                await invoke("open_external", { target: currentWorkspacePath });
+            }
+        });
+
+        // 本地预览服务启停
+        async function syncDevServerStatus() {
+            const st = await invoke("get_dev_server_status");
+            devServerRunning = st.running;
+            const btn = $("toggleDevServerBtn");
+            if (devServerRunning) {
+                btn.textContent = "⏹ 停止本地预览";
+                btn.classList.add("btn-success");
+            } else {
+                btn.textContent = "▶ 启动本地预览";
+                btn.classList.remove("btn-success");
+            }
+        }
+
+        $("toggleDevServerBtn").addEventListener("click", async () => {
+            try {
+                if (devServerRunning) {
+                    await invoke("stop_dev_server");
+                    showToast("已停止本地 Astro 预览服务");
+                } else {
+                    await invoke("start_dev_server");
+                    showToast("🚀 正在启动本地预览 (http://127.0.0.1:4321)，约 3~5 秒后可打开");
+                }
+                await syncDevServerStatus();
+            } catch (err) {
+                showToast(`操作失败：${err}`);
+            }
+        });
+
+        $("openLocalPreviewBtn").addEventListener("click", () => {
+            invoke("open_external", { target: "http://127.0.0.1:4321/" });
+        });
+        $("openOnlineBlogBtn").addEventListener("click", () => {
+            invoke("open_external", { target: currentSiteUrl });
+        });
+        $("openActionsBtn").addEventListener("click", () => {
+            invoke("open_external", { target: currentActionsUrl });
+        });
+
+        // Tab 切换
+        function switchTab(name) {
+            document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+            document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+            if (name === "settings") loadSettings();
+            if (name === "publish") loadGitStatus();
+        }
+        document.querySelectorAll(".tab-btn").forEach((btn) => {
+            btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+        });
+        $("quickPublishTabBtn").addEventListener("click", () => switchTab("publish"));
+
+        // 加载文章列表
+        async function loadPosts() {
+            try {
+                postsCache = await invoke("list_posts");
+                renderPostList();
+            } catch (err) {
+                showToast(`加载文章列表失败：${err}`);
+            }
+        }
+
+        function renderPostList() {
+            const q = $("postSearchInput").value.trim().toLowerCase();
+            const list = postsCache.filter((p) =>
+                !q ||
+                p.title.toLowerCase().includes(q) ||
+                p.category.toLowerCase().includes(q) ||
+                p.tags.join(" ").toLowerCase().includes(q) ||
+                p.slug.toLowerCase().includes(q)
+            );
+            const draftCount = postsCache.filter((p) => p.draft).length;
+            $("postCountLabel").textContent = `共 ${postsCache.length} 篇文章`;
+            $("postStatsLabel").textContent = draftCount ? `草稿 ${draftCount}` : "全部已发布";
+
+            const container = $("postList");
+            container.innerHTML = "";
+            if (list.length === 0) {
+                container.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">暂无匹配文章</div>`;
+                return;
+            }
+            for (const p of list) {
+                const div = document.createElement("div");
+                div.className = `post-item ${p.slug === currentOriginalSlug ? "active" : ""}`;
+                div.innerHTML = `
+                    <div class="post-item-title">
+                        <span>${escapeHtml(p.title)}</span>
+                        ${p.pinned ? '<span class="badge badge-pin">置顶</span>' : ""}
+                        ${p.draft ? '<span class="badge badge-draft">草稿</span>' : ""}
+                    </div>
+                    <div class="post-item-meta">
+                        <span>${escapeHtml(p.category || "未分类")} · ${p.words}字</span>
+                        <span>${escapeHtml(p.published)}</span>
+                    </div>
+                `;
+                div.addEventListener("click", () => openPost(p.slug));
+                container.appendChild(div);
+            }
+        }
+
+        async function openPost(slug) {
+            try {
+                const p = await invoke("get_post", { slug });
+                currentOriginalSlug = p.slug;
+                $("editorModeLabel").textContent = "编辑文章";
+                $("currentSlugBadge").textContent = `src/content/posts/${p.slug}`;
+                $("deletePostBtn").style.display = "inline-flex";
+                $("fTitle").value = p.title;
+                $("fSlug").value = p.slug;
+                $("fPublished").value = p.published;
+                $("fCategory").value = p.category;
+                $("fTags").value = (p.tags || []).join(", ");
+                $("fCover").value = p.cover || "";
+                $("fDesc").value = p.description || "";
+                $("fPinned").checked = Boolean(p.pinned);
+                $("fDraft").checked = Boolean(p.draft);
+                $("fBody").value = p.body || "";
+                renderPostList();
+                updateWordStats();
+                updatePreview();
+            } catch (err) {
+                showToast(`读取文章失败：${err}`);
+            }
+        }
+
+        function resetNewPost() {
+            currentOriginalSlug = "";
+            $("editorModeLabel").textContent = "新建文章";
+            $("currentSlugBadge").textContent = "未保存";
+            $("deletePostBtn").style.display = "none";
+            $("fTitle").value = "";
+            $("fSlug").value = "";
+            $("fPublished").value = todayStr();
+            $("fCategory").value = "随笔";
+            $("fTags").value = "";
+            $("fCover").value = "";
+            $("fDesc").value = "";
+            $("fPinned").checked = false;
+            $("fDraft").checked = false;
+            $("fBody").value = "## 正文标题\n\n在这里开始写作...\n";
+            renderPostList();
+            updateWordStats();
+            updatePreview();
+        }
+
+        async function updatePreview() {
+            const markdown = $("fBody").value;
+            try {
+                const html = await invoke("render_markdown", { markdown });
+                $("mdPreview").innerHTML = html
+                    ? rewritePreviewAssets(html)
+                    : '<p style="color: var(--text-muted);">暂无内容</p>';
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        $("fBody").addEventListener("input", () => {
+            updateWordStats();
+            clearTimeout(previewTimer);
+            previewTimer = setTimeout(updatePreview, 100);
+        });
+
+        async function saveCurrentPost() {
+            const title = $("fTitle").value.trim();
+            if (!title) return showToast("请先填写文章标题");
+            const slug = $("fSlug").value.trim() || `${title.toLowerCase().replace(/\s+/g, "-")}.md`;
+            const payload = {
+                originalSlug: currentOriginalSlug || null,
+                slug,
+                title,
+                published: $("fPublished").value || todayStr(),
+                updated: null,
+                category: $("fCategory").value.trim(),
+                tags: $("fTags").value,
+                cover: $("fCover").value.trim(),
+                description: $("fDesc").value.trim(),
+                pinned: $("fPinned").checked,
+                draft: $("fDraft").checked,
+                body: $("fBody").value,
+            };
+            try {
+                const savedSlug = await invoke("save_post", { payload });
+                currentOriginalSlug = savedSlug;
+                $("fSlug").value = savedSlug;
+                $("editorModeLabel").textContent = "编辑文章";
+                $("currentSlugBadge").textContent = `src/content/posts/${savedSlug}`;
+                $("deletePostBtn").style.display = "inline-flex";
+                showToast("✅ 文章已保存！");
+                await loadPosts();
+            } catch (err) {
+                showToast(`保存失败：${err}`);
+            }
+        }
+
+        $("savePostBtn").addEventListener("click", saveCurrentPost);
+        $("newPostBtn").addEventListener("click", resetNewPost);
+        $("postSearchInput").addEventListener("input", renderPostList);
+
+        $("deletePostBtn").addEventListener("click", async () => {
+            if (!currentOriginalSlug) return;
+            if (!confirm(`确定要删除文章 "${currentOriginalSlug}" 吗？此操作会直接删除本地文件。`)) return;
+            try {
+                await invoke("delete_post", { slug: currentOriginalSlug });
+                showToast("🗑 文章已删除");
+                resetNewPost();
+                await loadPosts();
+            } catch (err) {
+                showToast(`删除失败：${err}`);
+            }
+        });
+
+        // 导入本地 .md 文件
+        $("importMdBtn").addEventListener("click", () => $("importMdInput").click());
+        $("importMdInput").addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const text = await file.text();
+            resetNewPost();
+            const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
+            const baseName = file.name.replace(/\.(md|mdx|txt)$/i, "");
+            $("fSlug").value = `${baseName}.md`;
+            $("fTitle").value = baseName;
+            if (match) {
+                $("fBody").value = match[2];
+                const titleM = match[1].match(/title:\s*["']?(.+?)["']?\s*$/m);
+                if (titleM) $("fTitle").value = titleM[1];
+                const descM = match[1].match(/description:\s*["']?(.+?)["']?\s*$/m);
+                if (descM) $("fDesc").value = descM[1];
+                const catM = match[1].match(/category:\s*["']?(.+?)["']?\s*$/m);
+                if (catM) $("fCategory").value = catM[1];
+            } else {
+                $("fBody").value = text;
+            }
+            updateWordStats();
+            updatePreview();
+            showToast(`已导入 ${file.name}，检查无误后点击保存即可`);
+            e.target.value = "";
+        });
+
+        // 图片上传（正文插入 / 封面上传 / 剪贴板粘贴）
+        function uploadImageFile(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = async () => {
+                    try {
+                        const data = await invoke("upload_image", {
+                            filename: file.name || "paste.png",
+                            dataUrl: reader.result,
+                        });
+                        resolve(data);
+                    } catch (err) {
+                        reject(new Error(String(err)));
+                    }
+                };
+                reader.onerror = () => reject(new Error("读取图片失败"));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function insertAtCursor(textarea, text) {
+            const start = textarea.selectionStart;
+            const end = textarea.selectionEnd;
+            const val = textarea.value;
+            textarea.value = val.slice(0, start) + text + val.slice(end);
+            textarea.selectionStart = textarea.selectionEnd = start + text.length;
+            textarea.focus();
+            updateWordStats();
+            updatePreview();
+        }
+
+        $("uploadImgBtn").addEventListener("click", () => $("uploadImgInput").click());
+        $("uploadImgInput").addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const data = await uploadImageFile(file);
+                insertAtCursor($("fBody"), `\n${data.markdown}\n`);
+                showToast("🖼 图片已上传并插入正文");
+            } catch (err) {
+                showToast(err.message);
+            }
+            e.target.value = "";
+        });
+
+        $("uploadCoverBtn").addEventListener("click", () => $("uploadCoverInput").click());
+        $("uploadCoverInput").addEventListener("change", async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            try {
+                const data = await uploadImageFile(file);
+                $("fCover").value = data.url;
+                showToast("🖼 封面图已上传并填入");
+            } catch (err) {
+                showToast(err.message);
+            }
+            e.target.value = "";
+        });
+
+        $("fBody").addEventListener("paste", async (e) => {
+            const items = e.clipboardData?.items || [];
+            for (const item of items) {
+                if (item.type.startsWith("image/")) {
+                    e.preventDefault();
+                    const file = item.getAsFile();
+                    if (file) {
+                        try {
+                            const data = await uploadImageFile(file);
+                            insertAtCursor($("fBody"), `\n${data.markdown}\n`);
+                            showToast("🖼 剪贴板图片已自动上传并插入");
+                        } catch (err) {
+                            showToast(err.message);
+                        }
+                    }
+                    break;
+                }
+            }
+        });
+
+        // Ctrl+S 快捷保存
+        window.addEventListener("keydown", (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+                e.preventDefault();
+                if ($("view-posts").classList.contains("active")) saveCurrentPost();
+                else if ($("view-settings").classList.contains("active")) saveSettings();
+            }
+        });
+
+        // 站点配置
+        async function loadSettings() {
+            try {
+                const s = await invoke("get_settings");
+                if (s.siteURL) currentSiteUrl = s.siteURL;
+                $("sTitle").value = s.siteTitle;
+                $("sSubtitle").value = s.siteSubtitle;
+                $("sURL").value = s.siteURL;
+                $("sHue").value = s.hue;
+                $("sDefaultTheme").value = s.defaultTheme;
+                $("sWallpaperMode").value = s.wallpaperMode;
+                $("sProfileName").value = s.profileName;
+                $("sProfileBio").value = s.profileBio;
+                $("sAnnTitle").value = s.announcementTitle;
+                $("sAnnContent").value = s.announcementContent;
+                $("sStartDate").value = s.siteStartDate;
+                $("sGiscusEnable").checked = s.giscusEnable;
+                $("sGiscusRepo").value = s.giscusRepo;
+                $("sGiscusRepoId").value = s.giscusRepoId;
+                $("sGiscusCategory").value = s.giscusCategory;
+                $("sGiscusCategoryId").value = s.giscusCategoryId;
+                $("sAboutMd").value = s.aboutMarkdown;
+            } catch (err) {
+                showToast(`读取配置失败：${err}`);
+            }
+        }
+
+        async function saveSettings() {
+            const settings = {
+                siteTitle: $("sTitle").value.trim(),
+                siteSubtitle: $("sSubtitle").value.trim(),
+                siteURL: $("sURL").value.trim(),
+                hue: Number($("sHue").value) || 250,
+                defaultTheme: $("sDefaultTheme").value,
+                wallpaperMode: $("sWallpaperMode").value,
+                profileName: $("sProfileName").value.trim(),
+                profileBio: $("sProfileBio").value.trim(),
+                announcementTitle: $("sAnnTitle").value.trim(),
+                announcementContent: $("sAnnContent").value.trim(),
+                siteStartDate: $("sStartDate").value,
+                giscusEnable: $("sGiscusEnable").checked,
+                giscusRepo: $("sGiscusRepo").value.trim(),
+                giscusRepoId: $("sGiscusRepoId").value.trim(),
+                giscusCategory: $("sGiscusCategory").value.trim(),
+                giscusCategoryId: $("sGiscusCategoryId").value.trim(),
+                aboutMarkdown: $("sAboutMd").value,
+            };
+            try {
+                await invoke("save_settings", { settings });
+                if (settings.siteURL) currentSiteUrl = settings.siteURL;
+                showToast("✅ 站点配置与关于页已保存");
+            } catch (err) {
+                showToast(`保存失败：${err}`);
+            }
+        }
+        $("saveSettingsBtn").addEventListener("click", saveSettings);
+
+        // Git 状态与一键推送
+        async function loadGitStatus() {
+            try {
+                const data = await invoke("git_status");
+                $("gitBranch").textContent = data.branch;
+                $("gitRemote").textContent = data.remote || "未配置";
+                if (data.remote) {
+                    const m = data.remote.match(/github\.com[:/]([^/]+\/[^/.]+)/i);
+                    if (m) currentActionsUrl = `https://github.com/${m[1]}/actions`;
+                }
+                $("gitChanges").innerHTML = data.changes.length
+                    ? data.changes.map((c) => `<div class="change-row">${escapeHtml(c)}</div>`).join("")
+                    : `<div class="change-row" style="color: var(--success);">工作区干净，暂无未提交改动</div>`;
+                $("gitCommits").innerHTML = data.recentCommits
+                    .map((c) => `<div class="change-row">${escapeHtml(c)}</div>`)
+                    .join("");
+                if (!$("commitMsgInput").value) {
+                    $("commitMsgInput").value = `docs: update blog (${todayStr()})`;
+                }
+            } catch (err) {
+                showToast(`读取 Git 状态失败：${err}`);
+            }
+        }
+        $("refreshGitBtn").addEventListener("click", loadGitStatus);
+
+        $("runBuildBtn").addEventListener("click", async () => {
+            $("runBuildBtn").disabled = true;
+            $("publishLog").textContent = "⏳ 正在运行 pnpm build，请稍候（约 15~30 秒）...";
+            try {
+                const data = await invoke("run_build");
+                $("publishLog").textContent = (data.ok ? "✅ 构建成功！\n\n" : "❌ 构建失败！\n\n") + (data.output || "");
+                showToast(data.ok ? "✅ 本地构建通过" : "❌ 构建出错，请查看日志");
+            } catch (err) {
+                $("publishLog").textContent = `❌ 执行异常：${err}`;
+                showToast("❌ 构建异常");
+            } finally {
+                $("runBuildBtn").disabled = false;
+            }
+        });
+
+        $("publishNowBtn").addEventListener("click", async () => {
+            $("publishNowBtn").disabled = true;
+            $("publishLog").textContent = "🚀 正在执行构建与 Git 推送，请稍候...";
+            try {
+                const data = await invoke("publish_blog", {
+                    message: $("commitMsgInput").value.trim(),
+                    skipBuild: $("skipBuildCheck").checked,
+                });
+                $("publishLog").textContent = (data.ok ? `✅ ${data.message}\n\n` : `❌ ${data.message}\n\n`) + (data.logs || "");
+                showToast(data.ok ? "🚀 已推送上线！" : "❌ 推送失败，请查看日志");
+                await loadGitStatus();
+            } catch (err) {
+                $("publishLog").textContent = `❌ 推送异常：${err}`;
+                showToast("❌ 推送异常");
+            } finally {
+                $("publishNowBtn").disabled = false;
+            }
+        });
+
+        // 初始化
+        (async () => {
+            await refreshWorkspace();
+            await syncDevServerStatus();
+            await loadSettings().catch(() => {});
+            await loadPosts();
+            if (postsCache.length > 0) {
+                await openPost(postsCache[0].slug);
+            } else {
+                resetNewPost();
+            }
+        })();
+    </script>
+</body>
+</html>
