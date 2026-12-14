@@ -354,6 +354,7 @@ import { initMarkdownActions } from "@/utils/markdown";
 import { initFancybox, cleanupFancybox } from "@utils/fancybox";
 import { loadAndInitTranslate } from "@utils/language";
 import { setupParticleEffects } from "@/utils/particle";
+import { initSnowfall } from "@/utils/snowfall";
 
 
 // 初始化Swup
@@ -557,6 +558,9 @@ loadAndInitTranslate();
 
 // Initialize particle effects
 setupParticleEffects();
+
+// Initialize Christmas snowfall effect
+initSnowfall();
 
 // Remove is-loading class and trigger initial-animation after page load
 if (typeof window !== 'undefined') {

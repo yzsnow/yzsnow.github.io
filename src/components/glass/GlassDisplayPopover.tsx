@@ -9,7 +9,9 @@ import {
   GlassPopoverTrigger,
 } from '@/components/liquid-glass/glass-popover'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { getDefaultHue, getHue, setHue } from '@utils/hue'
+import { isSnowEnabled, setSnowEnabled } from '@utils/snowfall'
 
 export interface GlassOpticsState {
   blur: number
@@ -54,12 +56,14 @@ export default function GlassDisplayPopover() {
   const defaultHue = getDefaultHue()
   const [hueValue, setHueValue] = useState<number>(defaultHue)
   const [optics, setOptics] = useState<GlassOpticsState>(DEFAULT_GLASS_OPTICS)
+  const [snowOn, setSnowOn] = useState<boolean>(true)
   const [isDark, setIsDark] = useState<boolean>(true)
   const [mounted, setMounted] = useState<boolean>(false)
 
   useEffect(() => {
     setHueValue(getHue())
     setOptics(readGlassOptics())
+    setSnowOn(isSnowEnabled())
     const syncDark = () => setIsDark(document.documentElement.classList.contains('dark'))
     syncDark()
     const obs = new MutationObserver(syncDark)
@@ -78,9 +82,15 @@ export default function GlassDisplayPopover() {
     broadcastGlassOptics(optics)
   }, [optics, mounted])
 
+  const handleSnowChange = (checked: boolean) => {
+    setSnowOn(checked)
+    setSnowEnabled(checked)
+  }
+
   const handleReset = () => {
     setHueValue(defaultHue)
     setOptics({ ...DEFAULT_GLASS_OPTICS })
+    handleSnowChange(true)
   }
 
   return (
@@ -146,6 +156,17 @@ export default function GlassDisplayPopover() {
             value={optics.tint}
             onChange={(tint) => setOptics((prev) => ({ ...prev, tint }))}
           />
+          <div className="pt-1 border-t border-black/10 dark:border-white/10">
+            <Switch
+              label="圣诞飘雪特效"
+              size="sm"
+              labelSide="left"
+              color="#38bdf8"
+              theme={isDark ? 'dark' : 'light'}
+              checked={snowOn}
+              onChange={handleSnowChange}
+            />
+          </div>
         </div>
 
         <div className="flex items-center justify-end gap-2 pt-1">
