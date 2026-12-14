@@ -151,9 +151,9 @@
 
 /* 响应式优化 */
 
-/* 全屏壁纸模式：将顶栏收紧为精致居中的悬浮 Dock */
+/* 全屏壁纸模式或横幅滚出顶部时：将顶栏收紧为精致居中的悬浮 Dock */
 @media (min-width: 768px) {
-    html[data-wallpaper-mode="fullscreen"] #navbar > .navbar-inner {
+    :is(html[data-wallpaper-mode="fullscreen"], html[data-banner-scrolled="true"]) #navbar > .navbar-inner {
         width: 100% !important;
         max-width: min(calc(100% - 2rem), 68rem) !important;
         height: 3.75rem !important;
@@ -171,8 +171,8 @@
         -webkit-backdrop-filter: blur(18px) saturate(160%) !important;
     }
 
-    :root.dark html[data-wallpaper-mode="fullscreen"] #navbar > .navbar-inner,
-    html.dark[data-wallpaper-mode="fullscreen"] #navbar > .navbar-inner {
+    :root.dark :is(html[data-wallpaper-mode="fullscreen"], html[data-banner-scrolled="true"]) #navbar > .navbar-inner,
+    html.dark:is([data-wallpaper-mode="fullscreen"], [data-banner-scrolled="true"]) #navbar > .navbar-inner {
         background: rgba(24, 24, 30, 0.66) !important;
         border: 1px solid rgba(255, 255, 255, 0.18) !important;
         box-shadow: 0 12px 34px -8px rgba(0, 0, 0, 0.5) !important;

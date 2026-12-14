@@ -331,7 +331,128 @@ export function setWallpaperMode(mode: WALLPAPER_MODE): void {
     if (typeof localStorage !== 'undefined') {
         localStorage.setItem('wallpaperMode', mode);
     }
+    if (typeof document !== 'undefined') {
+        document.documentElement.removeAttribute('data-banner-scrolled');
+    }
     applyWallpaperModeToDocument(mode);
+    syncAutoFullscreenWallpaper();
+}
+
+// 判断当前是否处于文章阅读页
+function isPostReadingPage(): boolean {
+    if (typeof window === 'undefined') return false;
+    return /^\/posts\/.+/.test(window.location.pathname);
+}
+
+// 平滑控制全屏壁纸层在横幅滚出后的淡入/淡出（不隐藏 banner 占位，彻底避免页面跳动）
+function setScrollFullscreenOverlay(active: boolean) {
+    if (typeof document === 'undefined') return;
+    const { fullscreenContainer } = getElements();
+    const root = document.documentElement;
+    const wasActive = root.getAttribute('data-banner-scrolled') === 'true';
+    if (wasActive === active) return;
+
+    if (active) {
+        root.setAttribute('data-banner-scrolled', 'true');
+        if (fullscreenContainer) {
+            fullscreenContainer.classList.remove('hidden');
+            void fullscreenContainer.offsetHeight;
+            fullscreenContainer.style.opacity =
+                siteConfig.wallpaper.fullscreen?.opacity?.toString() || '0.85';
+        }
+    } else {
+        root.removeAttribute('data-banner-scrolled');
+        if (
+            fullscreenContainer &&
+            root.getAttribute('data-wallpaper-mode') === WALLPAPER_BANNER
+        ) {
+            fullscreenContainer.style.opacity = '0';
+            setTimeout(() => {
+                if (
+                    root.getAttribute('data-banner-scrolled') !== 'true' &&
+                    root.getAttribute('data-wallpaper-mode') === WALLPAPER_BANNER
+                ) {
+                    fullscreenContainer.classList.add('hidden');
+                }
+            }, 600);
+        }
+    }
+}
+
+function updateScrollBasedWallpaper() {
+    if (typeof document === 'undefined') return;
+    const storedMode = getStoredWallpaperMode();
+    if (storedMode !== WALLPAPER_BANNER || isPostReadingPage()) {
+        return;
+    }
+    const { bannerWrapper } = getElements();
+    if (!bannerWrapper || bannerWrapper.classList.contains('hidden')) {
+        return;
+    }
+    const rect = bannerWrapper.getBoundingClientRect();
+    const isScrolledPast = document.documentElement.getAttribute('data-banner-scrolled') === 'true';
+    // 迟滞阈值：横幅底部滚出至 <= 72px 切全屏，滚回 > 120px 恢复横幅，避免临界点抖动
+    if (!isScrolledPast && rect.bottom <= 72) {
+        setScrollFullscreenOverlay(true);
+    } else if (isScrolledPast && rect.bottom > 120) {
+        setScrollFullscreenOverlay(false);
+    }
+}
+
+export function syncAutoFullscreenWallpaper(): void {
+    if (typeof document === 'undefined') return;
+    const storedMode = getStoredWallpaperMode();
+
+    // 仅当用户偏好为横幅模式时执行自动切换，尊重用户手动选中的纯色或全屏偏好
+    if (storedMode !== WALLPAPER_BANNER) {
+        setScrollFullscreenOverlay(false);
+        return;
+    }
+
+    if (isPostReadingPage()) {
+        // 文章阅读界面：直接切换到全屏壁纸（不覆盖 localStorage 中的用户偏好）
+        document.documentElement.removeAttribute('data-banner-scrolled');
+        applyWallpaperModeToDocument(WALLPAPER_FULLSCREEN);
+    } else {
+        // 非文章页：恢复横幅模式，并根据当前滚动位置决定是否叠加全屏壁纸
+        applyWallpaperModeToDocument(WALLPAPER_BANNER);
+        requestAnimationFrame(updateScrollBasedWallpaper);
+    }
+}
+
+function bindAutoFullscreenListeners() {
+    if (typeof window === 'undefined') return;
+    if ((window as any).__twilightAutoFullscreenBound) return;
+    (window as any).__twilightAutoFullscreenBound = true;
+
+    let rafId: number | null = null;
+    const onScroll = () => {
+        if (rafId !== null) return;
+        rafId = window.requestAnimationFrame(() => {
+            rafId = null;
+            updateScrollBasedWallpaper();
+        });
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
+    window.addEventListener('popstate', () => {
+        setTimeout(syncAutoFullscreenWallpaper, 50);
+    });
+    document.addEventListener('twilight:page:loaded', () => {
+        setTimeout(syncAutoFullscreenWallpaper, 50);
+    });
+
+    const bindSwup = () => {
+        const swup = (window as any).swup;
+        if (swup?.hooks) {
+            swup.hooks.on('page:view', () => {
+                setTimeout(syncAutoFullscreenWallpaper, 50);
+            });
+        }
+    };
+    bindSwup();
+    document.addEventListener('swup:enable', bindSwup, { once: true });
 }
 
 // Function to get default wallpaper mode from config-carrier
@@ -355,5 +476,11 @@ export function getStoredWallpaperMode(): WALLPAPER_MODE {
 // Function to initialize wallpaper mode on page load
 export function initWallpaperMode(): void {
     const storedMode = getStoredWallpaperMode();
-    applyWallpaperModeToDocument(storedMode, true);
+    const initialMode =
+        storedMode === WALLPAPER_BANNER && isPostReadingPage()
+            ? WALLPAPER_FULLSCREEN
+            : storedMode;
+    applyWallpaperModeToDocument(initialMode, true);
+    bindAutoFullscreenListeners();
+    requestAnimationFrame(updateScrollBasedWallpaper);
 }
