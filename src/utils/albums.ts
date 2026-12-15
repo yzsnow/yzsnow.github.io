@@ -25,6 +25,7 @@ export interface AlbumGroup {
     columns?: number;
     photos: Photo[];
     visible?: boolean;
+    order?: number;
     basePath?: string;
 }
 
@@ -44,7 +45,10 @@ export const albums: AlbumGroup[] = Object.entries(albumModules).map(([path, mod
     return album;
 });
 
-// Sort albums by date in descending order
-export const sortedAlbums = [...albums].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-);
+// Sort albums by custom order (if set), then date descending
+export const sortedAlbums = [...albums].sort((a, b) => {
+    const orderA = typeof a.order === "number" ? a.order : Number.POSITIVE_INFINITY;
+    const orderB = typeof b.order === "number" ? b.order : Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA - orderB;
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
+});

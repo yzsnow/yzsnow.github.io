@@ -63,7 +63,12 @@ async function getRawSortedPosts(): Promise<ResolvedPost[]> {
         if (a.data.pinned && !b.data.pinned) return -1;
         if (!a.data.pinned && b.data.pinned) return 1;
 
-        // 如果置顶状态相同，则按发布日期排序
+        // 其次按自定义 order 排序（数字越小越靠前）
+        const orderA = typeof a.data.order === "number" && !Number.isNaN(a.data.order) ? a.data.order : Number.POSITIVE_INFINITY;
+        const orderB = typeof b.data.order === "number" && !Number.isNaN(b.data.order) ? b.data.order : Number.POSITIVE_INFINITY;
+        if (orderA !== orderB) return orderA - orderB;
+
+        // 否则按发布日期降序排序
         const dateA = new Date(a.data.published!);
         const dateB = new Date(b.data.published!);
         return dateA > dateB ? -1 : 1;

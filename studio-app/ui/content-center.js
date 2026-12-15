@@ -275,7 +275,9 @@ window.initContentCenter = function initContentCenter(ctx) {
             const desc = String(it.data.description || it.data.desc || it.data.content || "").toLowerCase();
             return !q || title.includes(q) || desc.includes(q) || it.id.toLowerCase().includes(q);
         });
+        const hasCustomOrder = items.some((it) => typeof it.data.order === "number");
         $("ccCountLabel").textContent = `共 ${items.length} 条`;
+        $("ccResetOrderBtn").style.display = hasCustomOrder ? "inline-flex" : "none";
 
         const listEl = $("ccItemList");
         listEl.innerHTML = "";
@@ -283,7 +285,8 @@ window.initContentCenter = function initContentCenter(ctx) {
             listEl.innerHTML = `<div style="padding:18px; text-align:center; color:var(--text-muted); font-size:12.5px;">暂无内容，点击上方“+ 新建”添加</div>`;
             return;
         }
-        filtered.forEach((it) => {
+        const canReorder = !q && filtered.length > 1;
+        filtered.forEach((it, idx) => {
             const title = it.data.title || it.data.name || it.id;
             const sub =
                 it.data.date?.slice(0, 10) ||
@@ -295,15 +298,53 @@ window.initContentCenter = function initContentCenter(ctx) {
             const div = document.createElement("div");
             div.className = `post-item ${it.id === currentOriginalId ? "active" : ""}`;
             div.innerHTML = `
-                <div class="post-item-title">
-                    <span>${escapeHtml(title)}</span>
-                    ${it.data.featured ? '<span class="badge badge-pin">精选</span>' : ""}
-                    ${it.data.visible === false ? '<span class="badge badge-draft">隐藏</span>' : ""}
-                </div>
-                <div class="post-item-meta">
-                    <span>${escapeHtml(sub || "点击编辑")}</span>
+                <div class="post-item-row">
+                    <div style="flex:1; min-width:0;">
+                        <div class="post-item-title">
+                            <span>${escapeHtml(title)}</span>
+                            ${it.data.featured ? '<span class="badge badge-pin">精选</span>' : ""}
+                            ${it.data.visible === false ? '<span class="badge badge-draft">隐藏</span>' : ""}
+                            ${typeof it.data.order === "number" ? `<span class="badge badge-order">#${it.data.order}</span>` : ""}
+                        </div>
+                        <div class="post-item-meta">
+                            <span>${escapeHtml(sub || "点击编辑")}</span>
+                        </div>
+                    </div>
+                    ${canReorder ? `<div class="order-btns">
+                        <button class="order-btn" data-dir="-1" title="上移" ${idx === 0 ? "disabled" : ""}>↑</button>
+                        <button class="order-btn" data-dir="1" title="下移" ${idx === filtered.length - 1 ? "disabled" : ""}>↓</button>
+                    </div>` : ""}
                 </div>
             `;
+            div.querySelectorAll(".order-btn").forEach((btn) => {
+                btn.addEventListener("click", async (e) => {
+                    e.stopPropagation();
+                    const targetIdx = idx + Number(btn.dataset.dir);
+                    if (targetIdx < 0 || targetIdx >= items.length) return;
+                    if (dirty) await saveCurrentItem({ silent: true });
+                    const reordered = [...items];
+                    [reordered[idx], reordered[targetIdx]] = [reordered[targetIdx], reordered[idx]];
+                    try {
+                        await invoke("reorder_content_collection", {
+                            collection: activeType,
+                            ids: reordered.map((x) => x.id),
+                            reset: false,
+                        });
+                        items = await invoke("list_content_collection", { collection: activeType });
+                        if (currentOriginalId) {
+                            const updated = items.find((x) => x.id === currentOriginalId);
+                            if (updated && typeof updated.data.order === "number") {
+                                currentData.order = updated.data.order;
+                                $("ccRawJson").value = JSON.stringify(currentData, null, 2);
+                            }
+                        }
+                        renderItemList();
+                        showToast(`✅ 已更新${COLLECTIONS[activeType].label}显示顺序`);
+                    } catch (err) {
+                        showToast(`调整顺序失败：${err}`);
+                    }
+                });
+            });
             div.addEventListener("click", async () => {
                 if (dirty && currentOriginalId !== it.id) {
                     await saveCurrentItem({ silent: true });
@@ -313,6 +354,23 @@ window.initContentCenter = function initContentCenter(ctx) {
             listEl.appendChild(div);
         });
     }
+
+    $("ccResetOrderBtn").addEventListener("click", async () => {
+        try {
+            await invoke("reorder_content_collection", {
+                collection: activeType,
+                ids: items.map((x) => x.id),
+                reset: true,
+            });
+            delete currentData.order;
+            items = await invoke("list_content_collection", { collection: activeType });
+            $("ccRawJson").value = JSON.stringify(currentData, null, 2);
+            renderItemList();
+            showToast(`✅ 已恢复${COLLECTIONS[activeType].label}默认排序`);
+        } catch (err) {
+            showToast(`重置失败：${err}`);
+        }
+    });
 
     $("ccSearchInput").addEventListener("input", renderItemList);
 

@@ -338,6 +338,56 @@ main {
 }
 .badge-pin { background: var(--primary-soft); color: var(--primary); }
 .badge-draft { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+.badge-order { background: var(--surface-hover); color: var(--text-muted); font-family: Consolas, monospace; }
+.post-item-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.order-btns {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex-shrink: 0;
+}
+.order-btn {
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    width: 22px;
+    height: 20px;
+    border-radius: 5px;
+    font-size: 11px;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    transition: all 0.14s ease;
+}
+.order-btn:hover:not(:disabled) {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #fff;
+}
+.order-btn:disabled {
+    opacity: 0.28;
+    cursor: not-allowed;
+}
+.widget-order-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 9px;
+    border-radius: 8px;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+}
+.widget-order-row.enabled {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+}
 
 .editor-panel {
     padding: 14px;

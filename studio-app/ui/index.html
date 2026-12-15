@@ -54,9 +54,12 @@
                         <input type="file" id="importMdInput" accept=".md,.mdx,.txt" style="display: none;" />
                     </div>
                     <input type="text" id="postSearchInput" placeholder="搜索文章标题 / 分类 / 标签..." />
-                    <div style="font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between;">
+                    <div style="font-size: 12px; color: var(--text-muted); display: flex; justify-content: space-between; align-items: center; gap: 6px;">
                         <span id="postCountLabel">共 0 篇文章</span>
-                        <span id="postStatsLabel"></span>
+                        <div style="display:flex; align-items:center; gap:6px;">
+                            <span id="postStatsLabel"></span>
+                            <button class="btn btn-xs" id="resetPostOrderBtn" style="display:none;" type="button" title="清除自定义顺序，恢复按发布日期排序">默认排序</button>
+                        </div>
                     </div>
                     <div class="post-list" id="postList"></div>
                 </aside>
@@ -201,7 +204,10 @@
                     </div>
                     <div id="ccTypePathHint" style="font-size:11.5px; color:var(--text-muted); font-family:Consolas, monospace;">src/content/albums</div>
                     <input type="text" id="ccSearchInput" placeholder="搜索条目..." />
-                    <div style="font-size:12px; color:var(--text-muted);"><span id="ccCountLabel">共 0 条</span></div>
+                    <div style="font-size:12px; color:var(--text-muted); display:flex; justify-content:space-between; align-items:center;">
+                        <span id="ccCountLabel">共 0 条</span>
+                        <button class="btn btn-xs" id="ccResetOrderBtn" style="display:none;" type="button" title="清除自定义顺序，恢复默认排序">默认排序</button>
+                    </div>
                     <div class="post-list" id="ccItemList"></div>
                 </aside>
 
@@ -429,11 +435,11 @@
                             </div>
 
                             <div class="ctrl-group">
-                                <div class="ctrl-group-title">侧边栏模块开关</div>
-                                <label>左侧边栏组件</label>
-                                <div class="chip-list" id="psLeftWidgets"></div>
-                                <label style="margin-top: 4px;">右侧边栏组件</label>
-                                <div class="chip-list" id="psRightWidgets"></div>
+                                <div class="ctrl-group-title">侧边栏模块开关与显示顺序</div>
+                                <label>左侧边栏（勾选显示，↑/↓ 调整上下顺序）</label>
+                                <div class="media-list" id="psLeftWidgets"></div>
+                                <label style="margin-top: 4px;">右侧边栏（勾选显示，↑/↓ 调整上下顺序）</label>
+                                <div class="media-list" id="psRightWidgets"></div>
                             </div>
                         </div>
 

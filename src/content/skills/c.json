@@ -9,5 +9,6 @@
   "icon": "logos:c",
   "level": "intermediate",
   "name": "C",
+  "order": 2,
   "projects": []
 }

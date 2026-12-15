@@ -320,7 +320,9 @@ window.initPageStudio = function initPageStudio(ctx) {
             row.innerHTML = `
                 <img class="media-thumb" src="${escapeHtml(assetUrl(url))}" onerror="this.style.opacity=0.2" />
                 <input type="text" value="${escapeHtml(url)}" style="flex:1; font-size:12px;" />
-                <button class="btn btn-xs btn-danger" type="button">删除</button>
+                <button class="btn btn-xs" data-act="up" type="button" ${idx === 0 ? "disabled" : ""}>↑</button>
+                <button class="btn btn-xs" data-act="down" type="button" ${idx === list.length - 1 ? "disabled" : ""}>↓</button>
+                <button class="btn btn-xs btn-danger" data-act="del" type="button">删</button>
             `;
             row.querySelector("input").addEventListener("input", (e) => {
                 list[idx] = e.target.value.trim();
@@ -328,7 +330,13 @@ window.initPageStudio = function initPageStudio(ctx) {
                 markDirty(true);
                 renderMockup();
             });
-            row.querySelector("button").addEventListener("click", () => {
+            row.querySelector('[data-act="up"]').addEventListener("click", () => {
+                if (idx > 0) { [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]]; markDirty(true); renderWallpaperList(kind); renderMockup(); }
+            });
+            row.querySelector('[data-act="down"]').addEventListener("click", () => {
+                if (idx < list.length - 1) { [list[idx + 1], list[idx]] = [list[idx], list[idx + 1]]; markDirty(true); renderWallpaperList(kind); renderMockup(); }
+            });
+            row.querySelector('[data-act="del"]').addEventListener("click", () => {
                 list.splice(idx, 1);
                 markDirty(true);
                 renderWallpaperList(kind);
@@ -398,12 +406,14 @@ window.initPageStudio = function initPageStudio(ctx) {
             el.className = "repeater-item";
             el.innerHTML = `
                 <div class="repeater-row">
-                    <select data-role="iconSelect" style="width:136px;">
+                    <select data-role="iconSelect" style="width:124px;">
                         ${SOCIAL_PLATFORMS.map((p) => `<option value="${p.icon}" ${selectedVal === p.icon ? "selected" : ""}>${p.label}</option>`).join("")}
                         <option value="__custom__" ${selectedVal === "__custom__" ? "selected" : ""}>自定义图标...</option>
                     </select>
                     <input type="text" data-k="name" value="${escapeHtml(item.name || "")}" placeholder="显示名称" style="flex:1;" />
-                    <button class="btn btn-xs btn-danger" type="button">删除</button>
+                    <button class="btn btn-xs" data-act="up" type="button" ${idx === 0 ? "disabled" : ""}>↑</button>
+                    <button class="btn btn-xs" data-act="down" type="button" ${idx === links.length - 1 ? "disabled" : ""}>↓</button>
+                    <button class="btn btn-xs btn-danger" data-act="del" type="button">删</button>
                 </div>
                 <input type="text" data-k="url" value="${escapeHtml(item.url || "")}" placeholder="${escapeHtml(matched ? matched.placeholder : "链接地址 https://...")}" />
                 <input type="text" data-k="icon" value="${escapeHtml(item.icon || "")}" placeholder="自定义 Iconify 图标名（如 fa6-brands:qq）" style="display:${selectedVal === "__custom__" ? "block" : "none"}; font-size:12px;" />
@@ -436,7 +446,13 @@ window.initPageStudio = function initPageStudio(ctx) {
             nameInp.addEventListener("input", () => { links[idx].name = nameInp.value; markDirty(true); renderMockup(); });
             urlInp.addEventListener("input", () => { links[idx].url = urlInp.value.trim(); markDirty(true); renderMockup(); });
             customIconInp.addEventListener("input", () => { links[idx].icon = customIconInp.value.trim(); markDirty(true); });
-            el.querySelector("button").addEventListener("click", () => {
+            el.querySelector('[data-act="up"]').addEventListener("click", () => {
+                if (idx > 0) { [links[idx - 1], links[idx]] = [links[idx], links[idx - 1]]; markDirty(true); renderProfileLinksEditor(); renderMockup(); }
+            });
+            el.querySelector('[data-act="down"]').addEventListener("click", () => {
+                if (idx < links.length - 1) { [links[idx + 1], links[idx]] = [links[idx], links[idx + 1]]; markDirty(true); renderProfileLinksEditor(); renderMockup(); }
+            });
+            el.querySelector('[data-act="del"]').addEventListener("click", () => {
                 links.splice(idx, 1);
                 markDirty(true);
                 renderProfileLinksEditor();
@@ -550,23 +566,64 @@ window.initPageStudio = function initPageStudio(ctx) {
         const renderSide = (containerId, options, arr) => {
             const box = $(containerId);
             box.innerHTML = "";
-            options.forEach((opt) => {
-                const exists = arr.some((w) => w.type === opt.type);
-                const chip = document.createElement("label");
-                chip.className = `widget-chip ${exists ? "enabled" : ""}`;
-                chip.innerHTML = `<input type="checkbox" ${exists ? "checked" : ""} /> <span>${opt.label}</span>`;
-                chip.querySelector("input").addEventListener("change", (e) => {
-                    const idx = arr.findIndex((w) => w.type === opt.type);
-                    if (e.target.checked && idx === -1) {
-                        arr.push({ type: opt.type, position: opt.type === "profile" || opt.type === "announcement" ? "top" : "sticky" });
-                    } else if (!e.target.checked && idx !== -1) {
-                        arr.splice(idx, 1);
-                    }
-                    chip.classList.toggle("enabled", e.target.checked);
+            // 先按当前配置顺序展示已启用的组件（支持 ↑ / ↓ 调序），再展示未启用的组件
+            const orderedEnabled = arr
+                .map((w, idx) => ({ w, idx, opt: options.find((o) => o.type === w.type) }))
+                .filter((x) => x.opt);
+            const disabledOpts = options.filter((o) => !arr.some((w) => w.type === o.type));
+
+            orderedEnabled.forEach(({ opt, idx }, pos) => {
+                const row = document.createElement("div");
+                row.className = "widget-order-row enabled";
+                row.innerHTML = `
+                    <label style="display:inline-flex; align-items:center; gap:7px; flex:1; cursor:pointer; color:var(--text-strong); font-size:12.5px;">
+                        <input type="checkbox" checked /> <span>${opt.label}</span>
+                    </label>
+                    <button class="btn btn-xs" data-act="up" type="button" ${pos === 0 ? "disabled" : ""}>↑</button>
+                    <button class="btn btn-xs" data-act="down" type="button" ${pos === orderedEnabled.length - 1 ? "disabled" : ""}>↓</button>
+                `;
+                row.querySelector("input").addEventListener("change", () => {
+                    arr.splice(idx, 1);
                     markDirty(true);
+                    renderSidebarWidgetsEditor();
                     renderMockup();
                 });
-                box.appendChild(chip);
+                row.querySelector('[data-act="up"]').addEventListener("click", () => {
+                    if (pos > 0) {
+                        const prevIdx = orderedEnabled[pos - 1].idx;
+                        [arr[prevIdx], arr[idx]] = [arr[idx], arr[prevIdx]];
+                        markDirty(true);
+                        renderSidebarWidgetsEditor();
+                        renderMockup();
+                    }
+                });
+                row.querySelector('[data-act="down"]').addEventListener("click", () => {
+                    if (pos < orderedEnabled.length - 1) {
+                        const nextIdx = orderedEnabled[pos + 1].idx;
+                        [arr[nextIdx], arr[idx]] = [arr[idx], arr[nextIdx]];
+                        markDirty(true);
+                        renderSidebarWidgetsEditor();
+                        renderMockup();
+                    }
+                });
+                box.appendChild(row);
+            });
+
+            disabledOpts.forEach((opt) => {
+                const row = document.createElement("div");
+                row.className = "widget-order-row";
+                row.innerHTML = `
+                    <label style="display:inline-flex; align-items:center; gap:7px; flex:1; cursor:pointer; color:var(--text-muted); font-size:12.5px;">
+                        <input type="checkbox" /> <span>${opt.label}（已隐藏）</span>
+                    </label>
+                `;
+                row.querySelector("input").addEventListener("change", () => {
+                    arr.push({ type: opt.type, position: opt.type === "profile" || opt.type === "announcement" ? "top" : "sticky" });
+                    markDirty(true);
+                    renderSidebarWidgetsEditor();
+                    renderMockup();
+                });
+                box.appendChild(row);
             });
         };
         renderSide("psLeftWidgets", LEFT_WIDGET_OPTIONS, leftList);

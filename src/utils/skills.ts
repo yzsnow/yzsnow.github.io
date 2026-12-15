@@ -16,6 +16,7 @@ export interface Skill {
     projects?: string[]; // Related project IDs
     certifications?: string[];
     color?: string; // Skill card theme color
+    order?: number;
     basePath?: string;
 }
 
@@ -24,6 +25,11 @@ export const skillsData: Skill[] = Object.entries(skillModules).map(([path, mod]
   const data = mod.default;
   const basePath = path.replace('../', '').replace(/\/[^/]+$/, '');
   return { id, ...data, basePath } as Skill;
+}).sort((a, b) => {
+    const orderA = typeof a.order === "number" ? a.order : Number.POSITIVE_INFINITY;
+    const orderB = typeof b.order === "number" ? b.order : Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA - orderB;
+    return a.name.localeCompare(b.name);
 });
 
 // Get skill statistics

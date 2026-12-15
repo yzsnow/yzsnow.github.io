@@ -9,5 +9,6 @@
   "icon": "logos:python",
   "level": "intermediate",
   "name": "Python",
+  "order": 1,
   "projects": []
 }

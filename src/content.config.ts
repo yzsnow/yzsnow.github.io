@@ -35,6 +35,7 @@ const postsCollection = defineCollection({
         tags: tagsSchema,
         lang: z.string().optional().default(""),
         pinned: z.boolean().optional().default(false),
+        order: z.coerce.number().optional(),
         author: z.string().optional().default(""),
         sourceLink: z.string().optional().default(""),
         licenseName: z.string().optional().default(""),

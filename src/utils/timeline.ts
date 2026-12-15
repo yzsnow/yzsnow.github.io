@@ -22,15 +22,23 @@ export interface TimelineItem {
     icon?: string; // Iconify icon name
     color?: string;
     featured?: boolean;
+    order?: number;
     basePath?: string;
 }
+
+const compareTimeline = (a: TimelineItem, b: TimelineItem) => {
+    const orderA = typeof a.order === "number" ? a.order : Number.POSITIVE_INFINITY;
+    const orderB = typeof b.order === "number" ? b.order : Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA - orderB;
+    return new Date(b.startDate).getTime() - new Date(a.startDate).getTime();
+};
 
 export const timelineData: TimelineItem[] = Object.entries(timelineModules).map(([path, mod]: [string, any]) => {
     const id = path.split('/').pop()?.replace('.json', '') || '';
     const data = mod.default;
     const basePath = path.replace('../', '').replace(/\/[^/]+$/, '');
     return { id, ...data, basePath } as TimelineItem;
-});
+}).sort(compareTimeline);
 
 // Get timeline statistics
 export const getTimelineStats = () => {
@@ -49,17 +57,11 @@ export const getTimelineStats = () => {
 // Get timeline items by type
 export const getTimelineByType = (type?: string) => {
     if (!type || type === "all") {
-        return timelineData.sort(
-            (a, b) =>
-                new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
-        );
+        return [...timelineData].sort(compareTimeline);
     }
     return timelineData
         .filter((item) => item.type === type)
-        .sort(
-            (a, b) =>
-                new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
-        );
+        .sort(compareTimeline);
 };
 
 
@@ -67,10 +69,7 @@ export const getTimelineByType = (type?: string) => {
 export const getFeaturedTimeline = () => {
     return timelineData
         .filter((item) => item.featured)
-        .sort(
-            (a, b) =>
-                new Date(b.startDate).getTime() - new Date(a.startDate).getTime(),
-        );
+        .sort(compareTimeline);
 };
 
 

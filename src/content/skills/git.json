@@ -1,12 +1,13 @@
 {
-    "name": "Git",
-    "description": "A distributed version control system.",
-    "icon": "logos:git-icon",
-    "category": "tools",
-    "level": "advanced",
-    "experience": {
-        "years": 3,
-        "months": 0
-    },
-    "color": "#F05032"
+  "category": "tools",
+  "color": "#F05032",
+  "description": "A distributed version control system.",
+  "experience": {
+    "months": 0,
+    "years": 3
+  },
+  "icon": "logos:git-icon",
+  "level": "advanced",
+  "name": "Git",
+  "order": 3
 }

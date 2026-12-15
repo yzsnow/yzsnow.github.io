@@ -48,6 +48,7 @@ struct PostSummary {
     cover: String,
     pinned: bool,
     draft: bool,
+    order: Option<i64>,
     words: usize,
     mtime: u64,
 }
@@ -65,6 +66,7 @@ struct PostDetail {
     cover: String,
     pinned: bool,
     draft: bool,
+    order: Option<i64>,
     body: String,
 }
 
@@ -82,6 +84,7 @@ struct SavePostPayload {
     cover: Option<String>,
     pinned: Option<bool>,
     draft: Option<bool>,
+    order: Option<i64>,
     body: Option<String>,
 }
 
@@ -350,6 +353,14 @@ fn yaml_get_bool(map: &Mapping, key: &str) -> bool {
     }
 }
 
+fn yaml_get_i64_opt(map: &Mapping, key: &str) -> Option<i64> {
+    match map.get(Value::String(key.to_string())) {
+        Some(Value::Number(n)) => n.as_i64(),
+        Some(Value::String(s)) => s.trim().parse::<i64>().ok(),
+        _ => None,
+    }
+}
+
 fn yaml_get_tags(map: &Mapping) -> Vec<String> {
     match map.get(Value::String("tags".to_string())) {
         Some(Value::Sequence(seq)) => seq
@@ -421,6 +432,7 @@ fn walk_posts(dir: &Path, base_rel: &str, out: &mut Vec<PostSummary>) {
                         cover: yaml_get_str(&fm, "cover"),
                         pinned: yaml_get_bool(&fm, "pinned"),
                         draft: yaml_get_bool(&fm, "draft"),
+                        order: yaml_get_i64_opt(&fm, "order"),
                         words,
                         mtime,
                     });
@@ -535,6 +547,9 @@ fn build_markdown_file(payload: &SavePostPayload) -> String {
         Value::String("pinned".into()),
         Value::Bool(payload.pinned.unwrap_or(false)),
     );
+    if let Some(ord) = payload.order {
+        fm.insert(Value::String("order".into()), Value::Number(ord.into()));
+    }
     fm.insert(
         Value::String("draft".into()),
         Value::Bool(payload.draft.unwrap_or(false)),
@@ -786,6 +801,7 @@ fn list_posts(state: State<'_, AppState>) -> Result<Vec<PostSummary>, String> {
     results.sort_by(|a, b| {
         b.pinned
             .cmp(&a.pinned)
+            .then_with(|| a.order.unwrap_or(i64::MAX).cmp(&b.order.unwrap_or(i64::MAX)))
             .then_with(|| b.published.cmp(&a.published))
             .then_with(|| b.mtime.cmp(&a.mtime))
     });
@@ -823,8 +839,45 @@ fn get_post(slug: String, state: State<'_, AppState>) -> Result<PostDetail, Stri
         cover: yaml_get_str(&fm, "cover"),
         pinned: yaml_get_bool(&fm, "pinned"),
         draft: yaml_get_bool(&fm, "draft"),
+        order: yaml_get_i64_opt(&fm, "order"),
         body,
     })
+}
+
+#[tauri::command]
+fn reorder_posts(
+    slugs: Vec<String>,
+    reset: Option<bool>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let root = state.workspace.lock().unwrap().clone();
+    let posts_dir = root.join("src").join("content").join("posts");
+    let do_reset = reset.unwrap_or(false);
+
+    for (idx, raw_slug) in slugs.iter().enumerate() {
+        let clean = sanitize_slug(raw_slug);
+        if clean.is_empty() {
+            continue;
+        }
+        let full = safe_join_inside(&posts_dir, &clean)?;
+        if !full.is_file() {
+            continue;
+        }
+        let raw = fs::read_to_string(&full).map_err(|e| e.to_string())?;
+        let (mut fm, body) = parse_frontmatter(&raw);
+        let key = Value::String("order".into());
+        if do_reset {
+            fm.remove(&key);
+        } else {
+            fm.insert(key, Value::Number(((idx as i64) + 1).into()));
+        }
+        let yaml_block = serde_yaml::to_string(&fm).unwrap_or_default();
+        let yaml_trimmed = yaml_block.trim();
+        let body_clean = body.trim_start_matches(['\r', '\n']);
+        let next_content = format!("---\n{yaml_trimmed}\n---\n\n{body_clean}");
+        fs::write(&full, next_content).map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1160,8 +1213,58 @@ fn list_content_collection(
     let dir = root.join("src").join("content").join(col);
     let mut items = Vec::new();
     walk_json_collection(&dir, "", &mut items);
-    items.sort_by(|a, b| a.id.cmp(&b.id));
+    items.sort_by(|a, b| {
+        let ord_a = a
+            .data
+            .get("order")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(i64::MAX);
+        let ord_b = b
+            .data
+            .get("order")
+            .and_then(|v| v.as_i64())
+            .unwrap_or(i64::MAX);
+        ord_a.cmp(&ord_b).then_with(|| a.id.cmp(&b.id))
+    });
     Ok(items)
+}
+
+#[tauri::command]
+fn reorder_content_collection(
+    collection: String,
+    ids: Vec<String>,
+    reset: Option<bool>,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let (col, _) = validate_collection(&collection)?;
+    let root = state.workspace.lock().unwrap().clone();
+    let dir = root.join("src").join("content").join(col);
+    let do_reset = reset.unwrap_or(false);
+
+    for (idx, raw_id) in ids.iter().enumerate() {
+        let clean = sanitize_json_id(raw_id);
+        if clean.is_empty() {
+            continue;
+        }
+        let full = safe_join_inside(&dir, &clean)?;
+        if !full.is_file() {
+            continue;
+        }
+        let raw = fs::read_to_string(&full).map_err(|e| e.to_string())?;
+        let mut data: JsonValue =
+            serde_json::from_str(&raw).map_err(|e| format!("解析 JSON 失败: {e}"))?;
+        if let Some(obj) = data.as_object_mut() {
+            if do_reset {
+                obj.remove("order");
+            } else {
+                obj.insert("order".into(), JsonValue::Number(((idx as i64) + 1).into()));
+            }
+        }
+        let formatted =
+            serde_json::to_string_pretty(&data).map_err(|e| format!("序列化 JSON 失败: {e}"))?;
+        fs::write(&full, formatted).map_err(|e| format!("写入排序失败: {e}"))?;
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -1552,6 +1655,7 @@ pub fn run() {
             get_post,
             save_post,
             delete_post,
+            reorder_posts,
             render_markdown,
             upload_image,
             get_settings,
@@ -1562,6 +1666,7 @@ pub fn run() {
             list_content_collection,
             save_content_item,
             delete_content_item,
+            reorder_content_collection,
             git_status,
             run_build,
             publish_blog,

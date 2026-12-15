@@ -35,7 +35,8 @@ function shuffleArray(array) {
     return newArray;
 }
 
-const shuffledItems = shuffleArray(items);
+const hasCustomOrder = items.some((item) => typeof item.order === "number");
+const shuffledItems = hasCustomOrder ? items : shuffleArray(items);
 ---
 
 <GridLayout title={pageTitle} description={pageDescription} headings={allHeadings}>

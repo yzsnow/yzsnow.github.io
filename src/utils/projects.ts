@@ -16,6 +16,7 @@ export interface Project {
     endDate?: string;
     featured?: boolean;
     tags?: string[];
+    order?: number;
     basePath?: string;
 }
 
@@ -31,6 +32,11 @@ export const projectsData: Project[] = Object.entries(projectModules).map(([path
         basePath,
     };
     return project;
+}).sort((a, b) => {
+    const orderA = typeof a.order === "number" ? a.order : Number.POSITIVE_INFINITY;
+    const orderB = typeof b.order === "number" ? b.order : Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA - orderB;
+    return String(b.startDate || "").localeCompare(String(a.startDate || ""));
 });
 
 // Get project statistics

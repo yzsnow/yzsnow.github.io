@@ -4,6 +4,7 @@
 
     let postsCache = [];
     let currentOriginalSlug = "";
+    let currentPostOrder = null;
     let previewTimer = null;
     let aboutPreviewTimer = null;
     let currentWorkspacePath = "";
@@ -448,8 +449,10 @@
             p.slug.toLowerCase().includes(q)
         );
         const draftCount = postsCache.filter((p) => p.draft).length;
+        const hasCustomOrder = postsCache.some((p) => typeof p.order === "number");
         $("postCountLabel").textContent = `共 ${postsCache.length} 篇文章`;
         $("postStatsLabel").textContent = draftCount ? `草稿 ${draftCount}` : "全部已发布";
+        $("resetPostOrderBtn").style.display = hasCustomOrder ? "inline-flex" : "none";
 
         const container = $("postList");
         container.innerHTML = "";
@@ -457,20 +460,53 @@
             container.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">暂无匹配文章</div>`;
             return;
         }
-        for (const p of list) {
+        const canReorder = !q && list.length > 1;
+        list.forEach((p, idx) => {
             const div = document.createElement("div");
             div.className = `post-item ${p.slug === currentOriginalSlug ? "active" : ""}`;
+            const prevSamePin = idx > 0 && list[idx - 1].pinned === p.pinned;
+            const nextSamePin = idx < list.length - 1 && list[idx + 1].pinned === p.pinned;
             div.innerHTML = `
-                <div class="post-item-title">
-                    <span>${escapeHtml(p.title)}</span>
-                    ${p.pinned ? '<span class="badge badge-pin">置顶</span>' : ""}
-                    ${p.draft ? '<span class="badge badge-draft">草稿</span>' : ""}
-                </div>
-                <div class="post-item-meta">
-                    <span>${escapeHtml(p.category || "未分类")} · ${p.words}字</span>
-                    <span>${escapeHtml(p.published)}</span>
+                <div class="post-item-row">
+                    <div style="flex:1; min-width:0;">
+                        <div class="post-item-title">
+                            <span>${escapeHtml(p.title)}</span>
+                            ${p.pinned ? '<span class="badge badge-pin">置顶</span>' : ""}
+                            ${p.draft ? '<span class="badge badge-draft">草稿</span>' : ""}
+                            ${typeof p.order === "number" ? `<span class="badge badge-order">#${p.order}</span>` : ""}
+                        </div>
+                        <div class="post-item-meta">
+                            <span>${escapeHtml(p.category || "未分类")} · ${p.words}字</span>
+                            <span>${escapeHtml(p.published)}</span>
+                        </div>
+                    </div>
+                    ${canReorder ? `<div class="order-btns">
+                        <button class="order-btn" data-dir="-1" title="上移" ${prevSamePin ? "" : "disabled"}>↑</button>
+                        <button class="order-btn" data-dir="1" title="下移" ${nextSamePin ? "" : "disabled"}>↓</button>
+                    </div>` : ""}
                 </div>
             `;
+            div.querySelectorAll(".order-btn").forEach((btn) => {
+                btn.addEventListener("click", async (e) => {
+                    e.stopPropagation();
+                    const delta = Number(btn.dataset.dir);
+                    const targetIdx = idx + delta;
+                    if (targetIdx < 0 || targetIdx >= postsCache.length) return;
+                    const reordered = [...postsCache];
+                    [reordered[idx], reordered[targetIdx]] = [reordered[targetIdx], reordered[idx]];
+                    try {
+                        await invoke("reorder_posts", { slugs: reordered.map((x) => x.slug), reset: false });
+                        await loadPosts();
+                        if (currentOriginalSlug) {
+                            const cur = postsCache.find((x) => x.slug === currentOriginalSlug);
+                            if (cur) currentPostOrder = cur.order ?? null;
+                        }
+                        showToast("✅ 已更新文章显示顺序");
+                    } catch (err) {
+                        showToast(`调整顺序失败：${err}`);
+                    }
+                });
+            });
             div.addEventListener("click", async () => {
                 if (dirtyState.posts && currentOriginalSlug && currentOriginalSlug !== p.slug) {
                     await saveCurrentPost({ silent: true });
@@ -478,13 +514,25 @@
                 openPost(p.slug);
             });
             container.appendChild(div);
-        }
+        });
     }
+
+    $("resetPostOrderBtn").addEventListener("click", async () => {
+        try {
+            await invoke("reorder_posts", { slugs: postsCache.map((p) => p.slug), reset: true });
+            currentPostOrder = null;
+            await loadPosts();
+            showToast("✅ 已恢复文章默认按日期排序");
+        } catch (err) {
+            showToast(`重置失败：${err}`);
+        }
+    });
 
     async function openPost(slug) {
         try {
             const p = await invoke("get_post", { slug });
             currentOriginalSlug = p.slug;
+            currentPostOrder = typeof p.order === "number" ? p.order : null;
             $("editorModeLabel").textContent = "编辑文章";
             $("currentSlugBadge").textContent = `src/content/posts/${p.slug}`;
             $("deletePostBtn").style.display = "inline-flex";
@@ -511,6 +559,7 @@
 
     function resetNewPost() {
         currentOriginalSlug = "";
+        currentPostOrder = null;
         $("editorModeLabel").textContent = "新建文章";
         $("currentSlugBadge").textContent = "未保存";
         $("deletePostBtn").style.display = "none";
@@ -569,6 +618,7 @@
             description: $("fDesc").value.trim(),
             pinned: $("fPinned").checked,
             draft: $("fDraft").checked,
+            order: currentPostOrder,
             body: $("fBody").value,
         };
         try {

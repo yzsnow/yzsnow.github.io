@@ -8,6 +8,7 @@ export interface Moment {
     content: string;
     date: string;
     images?: string[];
+    order?: number;
     basePath?: string;
 }
 
@@ -23,7 +24,10 @@ export const moments: Moment[] = Object.entries(diaryModules).map(([path, mod]: 
     return moment;
 });
 
-// Sort moments by date in descending order
-export const sortedMoments = [...moments].sort(
-    (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
-);
+// Sort moments by custom order (if set), then date descending
+export const sortedMoments = [...moments].sort((a, b) => {
+    const orderA = typeof a.order === "number" ? a.order : Number.POSITIVE_INFINITY;
+    const orderB = typeof b.order === "number" ? b.order : Number.POSITIVE_INFINITY;
+    if (orderA !== orderB) return orderA - orderB;
+    return new Date(b.date).getTime() - new Date(a.date).getTime();
+});
