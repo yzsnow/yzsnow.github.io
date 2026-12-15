@@ -1,7 +1,196 @@
+analytics:
+  enabled: false
+  platform: umami
+  umami:
+    apiKey: ''
+    baseUrl: https://api.umami.is
+    code: ''
+announcement:
+  closable: true
+  content: 欢迎来到梅雪的个人博客！
+  link:
+    enable: true
+    external: false
+    text: 关于本站
+    url: /about/
+  title: 站点公告
+footer:
+  customHtml: ''
+  enable: false
+  siteStartDate: 2026-08-01
+musicPlayer:
+  autoplay: false
+  enable: true
+  local:
+    playlist:
+    - artist: Youzee Music
+      cover: https://p1.music.126.net/PhKOqFtljgHDDpKYM2ADUA==/109951169858309716.jpg
+      duration: 146
+      id: 1
+      lrc: assets/music/深海之息.lrc
+      title: 深海之息
+      url: assets/music/深海之息.m4a
+  meting:
+    id: '2161912966'
+    meting_api: https://meting.spr-aachen.com/api
+    server: netease
+    type: playlist
+  mode: meting
+navbar:
+  links:
+  - Home
+  - Archive
+  - children:
+    - Projects
+    - Skills
+    - Timeline
+    - Diary
+    - Albums
+    description: 项目作品、技能栈、成长历程与生活随笔
+    icon: material-symbols:explore-outline-rounded
+    name: 探索
+    url: /exhibition/
+  - Friends
+  - About
+particle:
+  enable: true
+  limitTimes: -1
+  opacity:
+    max: 0.9
+    min: 0.3
+  particleNum: 12
+  size:
+    max: 0.9
+    min: 0.3
+  speed:
+    fadeSpeed: 0.12
+    horizontal:
+      max: 0.9
+      min: -0.9
+    rotation: 0.12
+    vertical:
+      max: 0.3
+      min: 0.15
+  zIndex: 100
+pio:
+  dialog:
+    close: See you next time~
+    home: Click here to go back to homepage!
+    link: https://nav.kungal.org
+    skin:
+    - Want to see my new outfit?
+    - The new outfit looks great~
+    touch:
+    - What are you doing?
+    - Stop touching me!
+    - Don't bully me like that!
+    - (｡í _ ì｡)
+    welcome: Welcome!
+  enable: true
+  height: 250
+  hiddenOnMobile: true
+  mode: draggable
+  models:
+  - /pio/models/pio/model.json
+  position: left
+  width: 280
+post:
+  card:
+    cover:
+      showContent: true
+      showDefaultCover: true
+      side: left
+      width: 33%
+    titleSize: text-2xl
+  comment:
+    enable: true
+    giscus:
+      category: Announcements
+      categoryId: DIC_kwDOWS2Yyc4DNkjR
+      darkTheme: dark_dimmed
+      inputPosition: top
+      lang: zh-CN
+      lightTheme: light
+      loading: lazy
+      mapping: pathname
+      reactionsEnabled: '1'
+      repo: yzsnow/yzsnow.github.io
+      repoId: R_kgDOWS2YyQ
+      strict: '0'
+    provider: giscus
+    twikoo:
+      envId: ''
+      lang: ''
+    waline:
+      lang: ''
+      serverURL: ''
+  expressiveCode:
+    theme: github-dark
+  license:
+    enable: true
+    name: CC BY-NC-SA 4.0
+    url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  showLastModified: true
+profile:
+  avatar: /assets/images/uploads/1797367033813-fc2e41b9f2287d11e46544c7285a2ede.png
+  bio: 不逐虚名之誉，惟担务实之责
+  links:
+  - icon: fa6-brands:github
+    name: GitHub
+    url: https://github.com/yzsnow
+  - icon: fa6-brands:qq
+    name: QQ
+    url: https://qm.qq.com/q/fFucGzSU8M
+  name: 梅雪
+sidebar:
+  components:
+    left:
+    - position: sticky
+      type: directory
+    - depth: 3
+      position: sticky
+      responsive:
+        collapseThreshold: 5
+      type: categories
+    - position: sticky
+      responsive:
+        collapseThreshold: 20
+      type: tags
+    right:
+    - position: top
+      type: profile
+      visibility:
+        mode: exclude
+        paths:
+        - ^/posts/
+        - ^/archive
+    - position: top
+      type: announcement
+      visibility:
+        mode: exclude
+        paths:
+        - ^/posts/
+        - ^/archive
+    - depth: 3
+      position: sticky
+      type: toc
+    - position: sticky
+      type: statistics
+      visibility:
+        mode: include
+        paths:
+        - ^/$
+        - ^/archive$
 site:
-  siteURL: https://yzsnow.github.io/
-  title: yz 的博客
-  subtitle: 不逐虚名之誉，惟担务实之责
+  bangumi:
+    userId: your-bangumi-id
+  defaultTheme: dark
+  favicon: []
+  font:
+    NotoSansSC:
+      family: Noto Sans SC
+      src: https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap
+  generateOgImages: false
   keywords:
   - yzsnow
   - 个人博客
@@ -9,11 +198,27 @@ site:
   - Astro
   - Twilight
   lang: zh_hans
-  translate:
+  loadingOverlay:
     enable: true
-    service: client.edge
-    showSelectTag: false
+    maxWait: 3
+    spinner:
+      enable: true
+      interval: 1.5
+    title:
+      content: LOADING
+      enable: true
+      interval: 1.5
+    waitForFonts: true
+    waitForImages: true
+  siteURL: https://yzsnow.github.io/
+  subtitle: ''
+  themeColor:
+    hue: 250
+  timeZone: 8
+  title: 梅雪的博客
+  translate:
     autoDiscriminate: false
+    enable: true
     ignoreClasses:
     - ignore
     - banner-title
@@ -23,16 +228,44 @@ site:
     - style
     - code
     - pre
-  timeZone: 8
-  font:
-    NotoSansSC:
-      src: https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap
-      family: Noto Sans SC
-  themeColor:
-    hue: 250
-  defaultTheme: dark
+    service: client.edge
+    showSelectTag: false
   wallpaper:
+    banner:
+      credit:
+        enable: false
+        text: Describe
+        url: ''
+      homeText:
+        enable: true
+        subtitle:
+        - 暮光之下，记录技术与生活
+        - make.believe.
+        - Stay Curious, Keep Building.
+        - Life's good
+        title: 'Snow-yz''s Blog '
+        typewriter:
+          deleteSpeed: 50
+          enable: true
+          pauseTime: 2600
+          speed: 100
+      navbar:
+        transparentMode: semifull
+      waves:
+        enable: true
+        performanceMode: false
+    carousel:
+      enable: true
+      interval: 3.6
+      kenBurns: true
+    fullscreen:
+      blur: 1
+      navbar:
+        transparentMode: semi
+      opacity: 0.9
+      zIndex: -1
     mode: banner
+    position: center
     src:
       desktop:
       - /assets/images/desktopWallpaper_1.jpg
@@ -41,235 +274,3 @@ site:
       mobile:
       - /assets/images/mobileWallpaper_1.jpg
       - /assets/images/mobileWallpaper_2.jpg
-    position: center
-    carousel:
-      enable: true
-      interval: 3.6
-      kenBurns: true
-    banner:
-      homeText:
-        enable: true
-        title: yzsnow's Twilight
-        subtitle:
-        - 暮光之下，记录技术与生活
-        - 探索代码世界，沉淀每一份灵感
-        - Stay Curious, Keep Building.
-        typewriter:
-          enable: true
-          speed: 100
-          deleteSpeed: 50
-          pauseTime: 2600
-      credit:
-        enable: false
-        text: Describe
-        url: ''
-      navbar:
-        transparentMode: semifull
-      waves:
-        enable: true
-        performanceMode: false
-    fullscreen:
-      zIndex: -1
-      opacity: 0.9
-      blur: 1
-      navbar:
-        transparentMode: semi
-  loadingOverlay:
-    enable: true
-    waitForFonts: true
-    waitForImages: true
-    maxWait: 3
-    title:
-      enable: true
-      content: LOADING
-      interval: 1.5
-    spinner:
-      enable: true
-      interval: 1.5
-  favicon: []
-  bangumi:
-    userId: your-bangumi-id
-  generateOgImages: false
-analytics:
-  enabled: false
-  platform: umami
-  umami:
-    baseUrl: https://api.umami.is
-    apiKey: ''
-    code: ''
-navbar:
-  links:
-  - Home
-  - Archive
-  - name: 探索
-    url: /exhibition/
-    icon: material-symbols:explore-outline-rounded
-    description: 项目作品、技能栈、成长历程与生活随笔
-    children:
-    - Projects
-    - Skills
-    - Timeline
-    - Diary
-    - Albums
-  - Friends
-  - About
-sidebar:
-  components:
-    left:
-    - type: directory
-      position: sticky
-    - type: categories
-      position: sticky
-      responsive:
-        collapseThreshold: 5
-      depth: 3
-    - type: tags
-      position: sticky
-      responsive:
-        collapseThreshold: 20
-    right:
-    - type: profile
-      position: top
-      visibility:
-        mode: exclude
-        paths:
-        - ^/posts/
-        - ^/archive
-    - type: announcement
-      position: top
-      visibility:
-        mode: exclude
-        paths:
-        - ^/posts/
-        - ^/archive
-    - type: toc
-      position: sticky
-      depth: 3
-    - type: statistics
-      position: sticky
-      visibility:
-        mode: include
-        paths:
-        - ^/$
-        - ^/archive$
-profile:
-  avatar: /assets/images/avatar.jpg
-  name: yz
-  bio: 暮光之下，记录代码、思考与日常。
-  links:
-  - name: GitHub
-    icon: fa6-brands:github
-    url: https://github.com/yzsnow
-  - name: RSS
-    icon: fa6-solid:rss
-    url: /rss/
-announcement:
-  title: 站点公告
-  content: 欢迎来到 yz 的个人博客！
-  closable: true
-  link:
-    enable: true
-    text: 关于本站
-    url: /about/
-    external: false
-post:
-  card:
-    cover:
-      side: left
-      width: 33%
-      showContent: true
-      showDefaultCover: true
-    titleSize: text-2xl
-  showLastModified: true
-  expressiveCode:
-    theme: github-dark
-  license:
-    enable: true
-    name: CC BY-NC-SA 4.0
-    url: https://creativecommons.org/licenses/by-nc-sa/4.0/
-  comment:
-    enable: false
-    provider: giscus
-    waline:
-      serverURL: ''
-      lang: ''
-    twikoo:
-      envId: ''
-      lang: ''
-    giscus:
-      repo: yzsnow/yzsnow.github.io
-      repoId: ''
-      category: Announcements
-      categoryId: ''
-      mapping: pathname
-      strict: '0'
-      reactionsEnabled: '1'
-      inputPosition: top
-      lightTheme: light
-      darkTheme: dark_dimmed
-      lang: zh-CN
-      loading: lazy
-footer:
-  enable: false
-  customHtml: ''
-  siteStartDate: 2026-01-01
-particle:
-  enable: true
-  particleNum: 12
-  limitTimes: -1
-  size:
-    min: 0.3
-    max: 0.9
-  opacity:
-    min: 0.3
-    max: 0.9
-  speed:
-    horizontal:
-      min: -0.9
-      max: 0.9
-    vertical:
-      min: 0.15
-      max: 0.3
-    rotation: 0.12
-    fadeSpeed: 0.12
-  zIndex: 100
-musicPlayer:
-  enable: true
-  mode: meting
-  meting:
-    meting_api: https://meting.spr-aachen.com/api
-    server: netease
-    type: playlist
-    id: '2161912966'
-  local:
-    playlist:
-    - id: 1
-      title: 深海之息
-      artist: Youzee Music
-      cover: https://p1.music.126.net/PhKOqFtljgHDDpKYM2ADUA==/109951169858309716.jpg
-      url: assets/music/深海之息.m4a
-      lrc: assets/music/深海之息.lrc
-      duration: 146
-  autoplay: false
-pio:
-  enable: false
-  models:
-  - /pio/models/pio/model.json
-  position: left
-  width: 280
-  height: 250
-  mode: draggable
-  hiddenOnMobile: true
-  dialog:
-    welcome: Welcome!
-    touch:
-    - What are you doing?
-    - Stop touching me!
-    - Don't bully me like that!
-    - (｡í _ ì｡)
-    home: Click here to go back to homepage!
-    skin:
-    - Want to see my new outfit?
-    - The new outfit looks great~
-    close: See you next time~
-    link: https://nav.kungal.org

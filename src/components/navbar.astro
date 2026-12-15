@@ -52,7 +52,7 @@ const dockItems = links.map((l) => ({
         <div class="flex items-center navbar-buttons" id="navbar-buttons">
             <Search client:idle></Search>
             <Translator client:idle></Translator>
-            <GlassDisplayPopover client:load />
+            <GlassDisplayPopover client:idle />
             <LightDarkSwitch client:idle></LightDarkSwitch>
             <WallpaperSwitch client:idle></WallpaperSwitch>
             <NavMenu client:idle links={links}></NavMenu>

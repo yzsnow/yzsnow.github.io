@@ -1,6 +1,11 @@
 const STORAGE_KEY = "twilight-snow-enabled";
 const CANVAS_ID = "twilight-snow-canvas";
 const TOGGLE_EVENT = "twilight:snow-toggle";
+// Snowflakes are soft blurry dots, so a 1x backing store looks the same while using
+// up to 4x less memory than a DPR-2 full-screen canvas.
+const MAX_DPR = 1;
+// Sprite resolution: the sprite is drawn once per theme and scaled with drawImage.
+const SPRITE_RADIUS = 16;
 
 interface Flake {
     x: number;
@@ -51,6 +56,10 @@ class SnowfallController {
     private lastTime = 0;
     private isDark = true;
     private themeObserver: MutationObserver | null = null;
+    private dotSprite: HTMLCanvasElement | null = null;
+    private glowSprite: HTMLCanvasElement | null = null;
+    private spriteTheme: boolean | null = null;
+    private resizeRaf: number | null = null;
 
     constructor() {
         this.handleResize = this.handleResize.bind(this);
@@ -103,6 +112,15 @@ class SnowfallController {
     }
 
     private handleResize(): void {
+        if (!this.canvas || !this.ctx || this.resizeRaf !== null) return;
+        // Coalesce resize bursts into a single reallocation per frame.
+        this.resizeRaf = requestAnimationFrame(() => {
+            this.resizeRaf = null;
+            this.applyResize();
+        });
+    }
+
+    private applyResize(): void {
         if (!this.canvas || !this.ctx) return;
         this.resizeCanvas();
         const targetCount = this.computeFlakeCount();
@@ -124,15 +142,67 @@ class SnowfallController {
         if (!this.canvas || !this.ctx) return;
         this.width = window.innerWidth;
         this.height = window.innerHeight;
-        this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-        this.canvas.width = Math.floor(this.width * this.dpr);
-        this.canvas.height = Math.floor(this.height * this.dpr);
+        this.dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
+        const w = Math.floor(this.width * this.dpr);
+        const h = Math.floor(this.height * this.dpr);
+        // Only reallocate the backing store when the size really changes.
+        if (this.canvas.width !== w) this.canvas.width = w;
+        if (this.canvas.height !== h) this.canvas.height = h;
         this.canvas.style.width = `${this.width}px`;
         this.canvas.style.height = `${this.height}px`;
         this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     }
 
+    /** Pre-render the two flake looks once per theme instead of per flake per frame. */
+    private ensureSprites(): void {
+        if (this.spriteTheme === this.isDark && this.dotSprite && this.glowSprite) return;
+        const baseRgb = this.isDark ? "240, 248, 255" : "130, 172, 224";
+        const size = SPRITE_RADIUS * 2;
+
+        const dot = this.dotSprite ?? document.createElement("canvas");
+        dot.width = dot.height = size;
+        const dctx = dot.getContext("2d");
+        if (dctx) {
+            dctx.clearRect(0, 0, size, size);
+            dctx.fillStyle = `rgb(${baseRgb})`;
+            dctx.beginPath();
+            dctx.arc(SPRITE_RADIUS, SPRITE_RADIUS, SPRITE_RADIUS, 0, Math.PI * 2);
+            dctx.fill();
+        }
+
+        const glow = this.glowSprite ?? document.createElement("canvas");
+        glow.width = glow.height = size;
+        const gctx = glow.getContext("2d");
+        if (gctx) {
+            gctx.clearRect(0, 0, size, size);
+            const grad = gctx.createRadialGradient(
+                SPRITE_RADIUS, SPRITE_RADIUS, 0,
+                SPRITE_RADIUS, SPRITE_RADIUS, SPRITE_RADIUS,
+            );
+            grad.addColorStop(0, "rgba(255, 255, 255, 1)");
+            grad.addColorStop(0.45, `rgba(${baseRgb}, 0.65)`);
+            grad.addColorStop(1, `rgba(${baseRgb}, 0)`);
+            gctx.fillStyle = grad;
+            gctx.fillRect(0, 0, size, size);
+        }
+
+        this.dotSprite = dot;
+        this.glowSprite = glow;
+        this.spriteTheme = this.isDark;
+    }
+
     private createFlake(fromTop: boolean): Flake {
+        return this.resetFlake(
+            {
+                x: 0, y: 0, radius: 0, speedY: 0, driftX: 0,
+                swayAmp: 0, swaySpeed: 0, phase: 0, opacity: 0, layer: 0,
+            },
+            fromTop,
+        );
+    }
+
+    /** Re-randomise a flake in place so respawning allocates nothing. */
+    private resetFlake(f: Flake, fromTop: boolean): Flake {
         const roll = Math.random();
         const layer = roll < 0.45 ? 0 : roll < 0.85 ? 1 : 2;
         const radius =
@@ -154,18 +224,17 @@ class SnowfallController {
                   ? 0.48 + Math.random() * 0.28
                   : 0.65 + Math.random() * 0.25;
 
-        return {
-            x: Math.random() * this.width,
-            y: fromTop ? -radius * 2 - Math.random() * 60 : Math.random() * this.height,
-            radius,
-            speedY,
-            driftX: (Math.random() - 0.42) * 10,
-            swayAmp: 12 + Math.random() * 22,
-            swaySpeed: 0.55 + Math.random() * 0.85,
-            phase: Math.random() * Math.PI * 2,
-            opacity,
-            layer,
-        };
+        f.x = Math.random() * this.width;
+        f.y = fromTop ? -radius * 2 - Math.random() * 60 : Math.random() * this.height;
+        f.radius = radius;
+        f.speedY = speedY;
+        f.driftX = (Math.random() - 0.42) * 10;
+        f.swayAmp = 12 + Math.random() * 22;
+        f.swaySpeed = 0.55 + Math.random() * 0.85;
+        f.phase = Math.random() * Math.PI * 2;
+        f.opacity = opacity;
+        f.layer = layer;
+        return f;
     }
 
     start(): void {
@@ -207,18 +276,27 @@ class SnowfallController {
             cancelAnimationFrame(this.rafId);
             this.rafId = null;
         }
+        if (this.resizeRaf !== null) {
+            cancelAnimationFrame(this.resizeRaf);
+            this.resizeRaf = null;
+        }
         const canvas = this.canvas;
         if (canvas) {
             canvas.style.opacity = "0";
             window.setTimeout(() => {
-                if (!this.running && canvas.parentNode) {
-                    canvas.parentNode.removeChild(canvas);
-                }
+                if (this.running) return;
+                // Shrinking to 0 releases the backing store right away instead of waiting for GC.
+                canvas.width = 0;
+                canvas.height = 0;
+                canvas.parentNode?.removeChild(canvas);
             }, 520);
         }
         this.canvas = null;
         this.ctx = null;
         this.flakes = [];
+        this.dotSprite = null;
+        this.glowSprite = null;
+        this.spriteTheme = null;
     }
 
     private animate(now: number): void {
@@ -230,8 +308,11 @@ class SnowfallController {
         const ctx = this.ctx;
         ctx.clearRect(0, 0, this.width, this.height);
 
-        const baseRgb = this.isDark ? "240, 248, 255" : "130, 172, 224";
-        const coreRgb = this.isDark ? "255, 255, 255" : "255, 255, 255";
+        this.ensureSprites();
+        const dot = this.dotSprite;
+        const glow = this.glowSprite;
+        if (!dot || !glow) return;
+        const alphaScale = this.isDark ? 1 : 0.72;
 
         for (let i = 0; i < this.flakes.length; i++) {
             const f = this.flakes[i];
@@ -239,29 +320,17 @@ class SnowfallController {
             f.x += (f.driftX + Math.sin(t * f.swaySpeed + f.phase) * f.swayAmp) * dt;
 
             if (f.y - f.radius * 2 > this.height) {
-                this.flakes[i] = this.createFlake(true);
+                this.resetFlake(f, true);
                 continue;
             }
             if (f.x < -20) f.x = this.width + 20;
             else if (f.x > this.width + 20) f.x = -20;
 
-            const alpha = this.isDark ? f.opacity : f.opacity * 0.72;
-            if (f.layer === 2) {
-                const grad = ctx.createRadialGradient(f.x, f.y, 0, f.x, f.y, f.radius * 2.1);
-                grad.addColorStop(0, `rgba(${coreRgb}, ${alpha})`);
-                grad.addColorStop(0.45, `rgba(${baseRgb}, ${alpha * 0.65})`);
-                grad.addColorStop(1, `rgba(${baseRgb}, 0)`);
-                ctx.fillStyle = grad;
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, f.radius * 2.1, 0, Math.PI * 2);
-                ctx.fill();
-            } else {
-                ctx.fillStyle = `rgba(${baseRgb}, ${alpha})`;
-                ctx.beginPath();
-                ctx.arc(f.x, f.y, f.radius, 0, Math.PI * 2);
-                ctx.fill();
-            }
+            ctx.globalAlpha = f.opacity * alphaScale;
+            const r = f.layer === 2 ? f.radius * 2.1 : f.radius;
+            ctx.drawImage(f.layer === 2 ? glow : dot, f.x - r, f.y - r, r * 2, r * 2);
         }
+        ctx.globalAlpha = 1;
 
         this.rafId = requestAnimationFrame(this.animate);
     }

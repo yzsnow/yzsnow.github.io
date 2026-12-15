@@ -1,7 +1,8 @@
 use base64::Engine;
 use chrono::Local;
-use pulldown_cmark::{html, Options, Parser};
+use pulldown_cmark::{html, Event, Options, Parser, Tag};
 use serde::{Deserialize, Serialize};
+use serde_json::Value as JsonValue;
 use serde_yaml::{Mapping, Value};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
@@ -147,6 +148,13 @@ struct DevServerStatus {
     url: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ContentItem {
+    id: String,
+    data: JsonValue,
+}
+
 fn config_file_path() -> PathBuf {
     if let Ok(appdata) = std::env::var("APPDATA") {
         PathBuf::from(appdata)
@@ -162,7 +170,8 @@ fn config_file_path() -> PathBuf {
 }
 
 fn is_valid_blog_dir(dir: &Path) -> bool {
-    dir.join("twilight.config.yaml").is_file() || dir.join("src").join("content").join("posts").is_dir()
+    dir.join("twilight.config.yaml").is_file()
+        || dir.join("src").join("content").join("posts").is_dir()
 }
 
 fn save_workspace_config(dir: &Path) {
@@ -179,7 +188,6 @@ fn save_workspace_config(dir: &Path) {
 }
 
 fn detect_initial_workspace() -> PathBuf {
-    // 1. Check saved config
     let cfg_path = config_file_path();
     if let Ok(raw) = fs::read_to_string(&cfg_path) {
         if let Ok(cfg) = serde_json::from_str::<SavedConfig>(&raw) {
@@ -192,7 +200,6 @@ fn detect_initial_workspace() -> PathBuf {
         }
     }
 
-    // 2. Walk up from current executable path
     if let Ok(exe) = std::env::current_exe() {
         let mut cur = exe.parent();
         while let Some(dir) = cur {
@@ -203,7 +210,6 @@ fn detect_initial_workspace() -> PathBuf {
         }
     }
 
-    // 3. Walk up from current working directory
     if let Ok(cwd) = std::env::current_dir() {
         let mut cur: Option<&Path> = Some(cwd.as_path());
         while let Some(dir) = cur {
@@ -214,7 +220,6 @@ fn detect_initial_workspace() -> PathBuf {
         }
     }
 
-    // 4. Default known workspace
     let fallback = PathBuf::from(r"d:\CODE\blog\Twilight");
     if is_valid_blog_dir(&fallback) {
         return fallback;
@@ -227,8 +232,16 @@ fn build_workspace_info(dir: &Path) -> WorkspaceInfo {
     WorkspaceInfo {
         path: dir.to_string_lossy().to_string(),
         valid: is_valid_blog_dir(dir),
-        posts_dir: dir.join("src").join("content").join("posts").to_string_lossy().to_string(),
-        config_path: dir.join("twilight.config.yaml").to_string_lossy().to_string(),
+        posts_dir: dir
+            .join("src")
+            .join("content")
+            .join("posts")
+            .to_string_lossy()
+            .to_string(),
+        config_path: dir
+            .join("twilight.config.yaml")
+            .to_string_lossy()
+            .to_string(),
     }
 }
 
@@ -260,6 +273,27 @@ fn sanitize_slug(input: &str) -> String {
         joined
     } else {
         format!("{joined}.md")
+    }
+}
+
+fn sanitize_json_id(input: &str) -> String {
+    let cleaned = input
+        .trim()
+        .replace('\\', "/")
+        .trim_start_matches('/')
+        .to_string();
+    let parts: Vec<&str> = cleaned
+        .split('/')
+        .filter(|seg| !seg.is_empty() && *seg != "." && *seg != "..")
+        .collect();
+    if parts.is_empty() {
+        return String::new();
+    }
+    let joined = parts.join("/");
+    if joined.to_lowercase().ends_with(".json") {
+        joined
+    } else {
+        format!("{joined}.json")
     }
 }
 
@@ -396,6 +430,44 @@ fn walk_posts(dir: &Path, base_rel: &str, out: &mut Vec<PostSummary>) {
     }
 }
 
+fn walk_json_collection(dir: &Path, base_rel: &str, out: &mut Vec<ContentItem>) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        let rel = if base_rel.is_empty() {
+            name.clone()
+        } else {
+            format!("{base_rel}/{name}")
+        };
+        if path.is_dir() {
+            walk_json_collection(&path, &rel, out);
+        } else if name.to_lowercase().ends_with(".json") {
+            if let Ok(raw) = fs::read_to_string(&path) {
+                if let Ok(data) = serde_json::from_str::<JsonValue>(&raw) {
+                    out.push(ContentItem {
+                        id: rel.replace('\\', "/"),
+                        data,
+                    });
+                }
+            }
+        }
+    }
+}
+
+fn validate_collection(name: &str) -> Result<&'static str, String> {
+    match name {
+        "friends" => Ok("friends"),
+        "projects" => Ok("projects"),
+        "skills" => Ok("skills"),
+        "timeline" => Ok("timeline"),
+        "diary" => Ok("diary"),
+        _ => Err(format!("不支持的内容集合: {name}")),
+    }
+}
+
 fn build_markdown_file(payload: &SavePostPayload) -> String {
     let mut fm = Mapping::new();
     let title = if payload.title.trim().is_empty() {
@@ -418,7 +490,14 @@ fn build_markdown_file(payload: &SavePostPayload) -> String {
     }
     fm.insert(
         Value::String("description".into()),
-        Value::String(payload.description.clone().unwrap_or_default().trim().to_string()),
+        Value::String(
+            payload
+                .description
+                .clone()
+                .unwrap_or_default()
+                .trim()
+                .to_string(),
+        ),
     );
     let tags: Vec<Value> = payload
         .tags
@@ -432,7 +511,14 @@ fn build_markdown_file(payload: &SavePostPayload) -> String {
     fm.insert(Value::String("tags".into()), Value::Sequence(tags));
     fm.insert(
         Value::String("category".into()),
-        Value::String(payload.category.clone().unwrap_or_default().trim().to_string()),
+        Value::String(
+            payload
+                .category
+                .clone()
+                .unwrap_or_default()
+                .trim()
+                .to_string(),
+        ),
     );
     if let Some(cover) = payload.cover.as_deref() {
         if !cover.trim().is_empty() {
@@ -520,6 +606,130 @@ fn kill_dev_server_inner(slot: &mut Option<Child>) {
         let _ = child.kill();
         let _ = child.wait();
     }
+}
+
+fn deep_merge_json(target: &mut JsonValue, patch: JsonValue) {
+    match (target, patch) {
+        (JsonValue::Object(t_map), JsonValue::Object(p_map)) => {
+            for (k, v) in p_map {
+                if let Some(existing) = t_map.get_mut(&k) {
+                    deep_merge_json(existing, v);
+                } else {
+                    t_map.insert(k, v);
+                }
+            }
+        }
+        (t, p) => {
+            *t = p;
+        }
+    }
+}
+
+fn render_markdown_with_anchors(markdown: &str, strip_frontmatter: bool) -> String {
+    let normalized = markdown.replace("\r\n", "\n");
+    let (content, line_offset): (&str, usize) = if strip_frontmatter {
+        if let Some(rest) = normalized.strip_prefix("---\n") {
+            if let Some(end_idx) = rest.find("\n---") {
+                let after = &rest[end_idx + 4..];
+                let body = after.strip_prefix('\n').unwrap_or(after);
+                let consumed_bytes = normalized.len() - body.len();
+                let skipped_lines = normalized[..consumed_bytes]
+                    .bytes()
+                    .filter(|&b| b == b'\n')
+                    .count();
+                (body, skipped_lines)
+            } else {
+                (normalized.as_str(), 0)
+            }
+        } else {
+            (normalized.as_str(), 0)
+        }
+    } else {
+        (normalized.as_str(), 0)
+    };
+
+    // Precompute byte offsets for each line start in `content`
+    let mut line_starts: Vec<usize> = vec![0];
+    for (idx, b) in content.bytes().enumerate() {
+        if b == b'\n' {
+            line_starts.push(idx + 1);
+        }
+    }
+    let byte_to_line = |byte_pos: usize| -> usize {
+        let idx = line_starts.partition_point(|&start| start <= byte_pos);
+        line_offset + idx.saturating_sub(1)
+    };
+
+    let mut options = Options::empty();
+    options.insert(Options::ENABLE_TABLES);
+    options.insert(Options::ENABLE_FOOTNOTES);
+    options.insert(Options::ENABLE_STRIKETHROUGH);
+    options.insert(Options::ENABLE_TASKLISTS);
+
+    let parser = Parser::new_ext(content, options).into_offset_iter();
+    let mut events: Vec<Event> = Vec::new();
+    let mut depth: usize = 0;
+
+    for (event, range) in parser {
+        match &event {
+            Event::Start(tag) => {
+                let is_block = matches!(
+                    tag,
+                    Tag::Paragraph
+                        | Tag::Heading { .. }
+                        | Tag::BlockQuote(_)
+                        | Tag::CodeBlock(_)
+                        | Tag::List(_)
+                        | Tag::Table(_)
+                        | Tag::HtmlBlock
+                );
+                let is_item = matches!(tag, Tag::Item);
+                if depth == 0 && is_block {
+                    let start_line = byte_to_line(range.start);
+                    let end_line = byte_to_line(range.end.saturating_sub(1).max(range.start));
+                    events.push(Event::Html(
+                        format!(
+                            "<div class=\"md-block-anchor\" data-line-start=\"{start_line}\" data-line-end=\"{end_line}\"></div>"
+                        )
+                        .into(),
+                    ));
+                }
+                depth += 1;
+                events.push(event);
+                if is_item {
+                    let start_line = byte_to_line(range.start);
+                    let end_line = byte_to_line(range.end.saturating_sub(1).max(range.start));
+                    events.push(Event::Html(
+                        format!(
+                            "<span class=\"md-block-anchor\" data-line-start=\"{start_line}\" data-line-end=\"{end_line}\"></span>"
+                        )
+                        .into(),
+                    ));
+                }
+            }
+            Event::End(_) => {
+                depth = depth.saturating_sub(1);
+                events.push(event);
+            }
+            Event::Rule if depth == 0 => {
+                let start_line = byte_to_line(range.start);
+                events.push(Event::Html(
+                    format!(
+                        "<div class=\"md-block-anchor\" data-line-start=\"{start_line}\" data-line-end=\"{start_line}\"></div>"
+                    )
+                    .into(),
+                ));
+                events.push(event);
+            }
+            _ => {
+                events.push(event);
+            }
+        }
+    }
+
+    let mut html_out = String::new();
+    html::push_html(&mut html_out, events.into_iter());
+    html_out
 }
 
 // ---------------- Tauri Commands ----------------
@@ -665,22 +875,15 @@ fn delete_post(slug: String, state: State<'_, AppState>) -> Result<(), String> {
 }
 
 #[tauri::command]
-fn render_markdown(markdown: String) -> String {
-    let mut options = Options::empty();
-    options.insert(Options::ENABLE_TABLES);
-    options.insert(Options::ENABLE_FOOTNOTES);
-    options.insert(Options::ENABLE_STRIKETHROUGH);
-    options.insert(Options::ENABLE_TASKLISTS);
-    let parser = Parser::new_ext(&markdown, options);
-    let mut html_out = String::new();
-    html::push_html(&mut html_out, parser);
-    html_out
+fn render_markdown(markdown: String, strip_frontmatter: Option<bool>) -> String {
+    render_markdown_with_anchors(&markdown, strip_frontmatter.unwrap_or(false))
 }
 
 #[tauri::command]
 fn upload_image(
     filename: String,
     data_url: String,
+    subdir: Option<String>,
     state: State<'_, AppState>,
 ) -> Result<UploadResult, String> {
     let prefix = "data:image/";
@@ -714,7 +917,8 @@ fn upload_image(
     let safe_base: String = stem
         .chars()
         .map(|c| {
-            if c.is_alphanumeric() || c == '_' || c == '-' || ('\u{4e00}'..='\u{9fa5}').contains(&c) {
+            if c.is_alphanumeric() || c == '_' || c == '-' || ('\u{4e00}'..='\u{9fa5}').contains(&c)
+            {
                 c
             } else {
                 '-'
@@ -731,13 +935,20 @@ fn upload_image(
     let ts = Local::now().timestamp_millis();
     let final_name = format!("{ts}-{safe_base}{ext}");
 
+    let sub = subdir
+        .as_deref()
+        .map(|s| s.trim().trim_matches('/'))
+        .filter(|s| !s.is_empty() && !s.contains(".."))
+        .unwrap_or("uploads");
+
     let root = state.workspace.lock().unwrap().clone();
-    let upload_dir = root.join("public").join("assets").join("images").join("uploads");
+    let images_root = root.join("public").join("assets").join("images");
+    let upload_dir = safe_join_inside(&images_root, sub)?;
     fs::create_dir_all(&upload_dir).map_err(|e| e.to_string())?;
     let dest = safe_join_inside(&upload_dir, &final_name)?;
     fs::write(&dest, bytes).map_err(|e| e.to_string())?;
 
-    let url = format!("/assets/images/uploads/{final_name}");
+    let url = format!("/assets/images/{sub}/{final_name}");
     Ok(UploadResult {
         markdown: format!("![{safe_base}]({url})"),
         url,
@@ -901,8 +1112,105 @@ fn save_settings(settings: SiteSettings, state: State<'_, AppState>) -> Result<(
     fs::write(&cfg_path, dumped).map_err(|e| format!("写入配置失败: {e}"))?;
 
     let about_path = root.join("src").join("content").join("about.md");
-    fs::write(&about_path, settings.about_markdown).map_err(|e| format!("写入关于页失败: {e}"))?;
+    fs::write(&about_path, settings.about_markdown)
+        .map_err(|e| format!("写入关于页失败: {e}"))?;
 
+    Ok(())
+}
+
+// 完整页面配置读写（供「页面装修」模块可视化编辑与预览）
+#[tauri::command]
+fn get_page_config(state: State<'_, AppState>) -> Result<JsonValue, String> {
+    let root = state.workspace.lock().unwrap().clone();
+    let cfg_path = root.join("twilight.config.yaml");
+    let raw_yaml = fs::read_to_string(&cfg_path).map_err(|e| format!("读取配置失败: {e}"))?;
+    let val: JsonValue =
+        serde_yaml::from_str(&raw_yaml).map_err(|e| format!("解析 YAML 失败: {e}"))?;
+    Ok(val)
+}
+
+#[tauri::command]
+fn save_page_config(patch: JsonValue, state: State<'_, AppState>) -> Result<(), String> {
+    let root = state.workspace.lock().unwrap().clone();
+    let cfg_path = root.join("twilight.config.yaml");
+    let raw_yaml = fs::read_to_string(&cfg_path).unwrap_or_default();
+    let mut current: JsonValue =
+        serde_yaml::from_str(&raw_yaml).unwrap_or_else(|_| JsonValue::Object(Default::default()));
+    deep_merge_json(&mut current, patch);
+    let dumped = serde_yaml::to_string(&current).map_err(|e| format!("序列化 YAML 失败: {e}"))?;
+    fs::write(&cfg_path, dumped).map_err(|e| format!("写入 twilight.config.yaml 失败: {e}"))?;
+    Ok(())
+}
+
+// 子页面 JSON 数据集合（friends / projects / skills / timeline / diary）
+#[tauri::command]
+fn list_content_collection(
+    collection: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<ContentItem>, String> {
+    let col = validate_collection(&collection)?;
+    let root = state.workspace.lock().unwrap().clone();
+    let dir = root.join("src").join("content").join(col);
+    let mut items = Vec::new();
+    walk_json_collection(&dir, "", &mut items);
+    items.sort_by(|a, b| a.id.cmp(&b.id));
+    Ok(items)
+}
+
+#[tauri::command]
+fn save_content_item(
+    collection: String,
+    id: String,
+    original_id: Option<String>,
+    data: JsonValue,
+    state: State<'_, AppState>,
+) -> Result<String, String> {
+    let col = validate_collection(&collection)?;
+    let clean_id = sanitize_json_id(&id);
+    if clean_id.is_empty() {
+        return Err("请填写有效的文件标识名".into());
+    }
+    let root = state.workspace.lock().unwrap().clone();
+    let dir = root.join("src").join("content").join(col);
+    let target = safe_join_inside(&dir, &clean_id)?;
+    if let Some(parent) = target.parent() {
+        fs::create_dir_all(parent).map_err(|e| e.to_string())?;
+    }
+
+    if let Some(orig) = original_id.as_deref() {
+        let old_id = sanitize_json_id(orig);
+        if !old_id.is_empty() && old_id != clean_id {
+            if let Ok(old_path) = safe_join_inside(&dir, &old_id) {
+                if old_path.is_file() {
+                    let _ = fs::remove_file(old_path);
+                }
+            }
+        }
+    }
+
+    let formatted =
+        serde_json::to_string_pretty(&data).map_err(|e| format!("JSON 序列化失败: {e}"))?;
+    fs::write(&target, formatted).map_err(|e| format!("保存失败: {e}"))?;
+    Ok(clean_id)
+}
+
+#[tauri::command]
+fn delete_content_item(
+    collection: String,
+    id: String,
+    state: State<'_, AppState>,
+) -> Result<(), String> {
+    let col = validate_collection(&collection)?;
+    let clean_id = sanitize_json_id(&id);
+    if clean_id.is_empty() {
+        return Err("缺少条目 ID".into());
+    }
+    let root = state.workspace.lock().unwrap().clone();
+    let dir = root.join("src").join("content").join(col);
+    let target = safe_join_inside(&dir, &clean_id)?;
+    if target.is_file() {
+        fs::remove_file(&target).map_err(|e| e.to_string())?;
+    }
     Ok(())
 }
 
@@ -928,7 +1236,11 @@ async fn git_status(state: State<'_, AppState>) -> Result<GitStatus, String> {
             .collect();
 
         Ok(GitStatus {
-            branch: if branch.is_empty() { "main".into() } else { branch },
+            branch: if branch.is_empty() {
+                "main".into()
+            } else {
+                branch
+            },
             remote: remote_out.trim().to_string(),
             changes,
             recent_commits,
@@ -1033,7 +1345,11 @@ async fn publish_blog(
         };
 
         let (p_ok, _, p_out, p_err) = run_exec(&root, "git", &["push", "-u", "origin", &branch]);
-        logs.push(format!("▶ git push ({branch}):\n{p_out}\n{p_err}").trim().to_string());
+        logs.push(
+            format!("▶ git push ({branch}):\n{p_out}\n{p_err}")
+                .trim()
+                .to_string(),
+        );
         if !p_ok {
             return PublishResult {
                 ok: false,
@@ -1098,7 +1414,9 @@ fn start_dev_server(state: State<'_, AppState>) -> Result<DevServerStatus, Strin
         .env("ASTRO_TELEMETRY_DISABLED", "1")
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    let child = cmd.spawn().map_err(|e| format!("启动本地预览服务失败: {e}"))?;
+    let child = cmd
+        .spawn()
+        .map_err(|e| format!("启动本地预览服务失败: {e}"))?;
     *guard = Some(child);
 
     Ok(DevServerStatus {
@@ -1196,6 +1514,11 @@ pub fn run() {
             upload_image,
             get_settings,
             save_settings,
+            get_page_config,
+            save_page_config,
+            list_content_collection,
+            save_content_item,
+            delete_content_item,
             git_status,
             run_build,
             publish_blog,

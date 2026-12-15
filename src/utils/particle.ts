@@ -195,6 +195,7 @@ export class ParticleManager {
     private animationId: number | null = null;
     private img: HTMLImageElement | null = null;
     private isRunning = false;
+    private readonly onResize = () => this.handleResize();
     // 构造函数
     constructor(config: ParticleConfig) {
         this.config = config;
@@ -239,7 +240,7 @@ export class ParticleManager {
         this.ctx = this.canvas.getContext("2d");
         // 监听窗口大小变化
         if (typeof window !== "undefined") {
-            window.addEventListener("resize", this.handleResize.bind(this));
+            window.addEventListener("resize", this.onResize, { passive: true });
         }
     }
     // 创建粒子列表
@@ -306,11 +307,16 @@ export class ParticleManager {
             this.animationId = null;
         }
         if (this.canvas && typeof document !== "undefined") {
-            document.body.removeChild(this.canvas);
+            // 先把画布尺寸置 0，立即释放位图内存
+            this.canvas.width = 0;
+            this.canvas.height = 0;
+            this.canvas.remove();
             this.canvas = null;
         }
+        this.ctx = null;
+        this.particleList = null;
         if (typeof window !== "undefined") {
-            window.removeEventListener("resize", this.handleResize.bind(this));
+            window.removeEventListener("resize", this.onResize);
         }
         this.isRunning = false;
     }

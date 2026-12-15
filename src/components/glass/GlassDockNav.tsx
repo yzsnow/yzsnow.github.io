@@ -42,15 +42,22 @@ export default function GlassDockNav({ items, initialPath = '/' }: GlassDockNavP
       setActive(matchActiveValue(window.location.pathname, items))
     }
     sync()
+    type SwupHooks = { on: (e: string, cb: () => void) => void; off?: (e: string, cb: () => void) => void }
+    let boundHooks: SwupHooks | null = null
     const bindSwup = () => {
-      const swup = (window as unknown as { swup?: { hooks?: { on: (e: string, cb: () => void) => void } } }).swup
-      swup?.hooks?.on('page:view', sync)
+      const hooks = (window as unknown as { swup?: { hooks?: SwupHooks } }).swup?.hooks
+      // Register the hook only once per swup instance to avoid piling up duplicate callbacks.
+      if (!hooks || hooks === boundHooks) return
+      boundHooks?.off?.('page:view', sync)
+      hooks.on('page:view', sync)
+      boundHooks = hooks
     }
     bindSwup()
     document.addEventListener('swup:enable', bindSwup)
     window.addEventListener('popstate', sync)
     document.addEventListener('twilight:page:loaded', sync)
     return () => {
+      boundHooks?.off?.('page:view', sync)
       document.removeEventListener('swup:enable', bindSwup)
       window.removeEventListener('popstate', sync)
       document.removeEventListener('twilight:page:loaded', sync)
