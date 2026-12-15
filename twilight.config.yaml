@@ -31,7 +31,7 @@ musicPlayer:
       title: 深海之息
       url: assets/music/深海之息.m4a
   meting:
-    id: '2161912966'
+    id: '2540031947'
     meting_api: https://meting.spr-aachen.com/api
     server: netease
     type: playlist
@@ -86,7 +86,7 @@ pio:
     - Don't bully me like that!
     - (｡í _ ì｡)
     welcome: Welcome!
-  enable: true
+  enable: false
   height: 250
   hiddenOnMobile: true
   mode: draggable
@@ -243,7 +243,7 @@ site:
         - make.believe.
         - Stay Curious, Keep Building.
         - Life's good
-        title: 'Snow-yz''s Blog '
+        title: 'yzsnow''s Blog '
         typewriter:
           deleteSpeed: 50
           enable: true
