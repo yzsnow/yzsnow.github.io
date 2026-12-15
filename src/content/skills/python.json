@@ -1,0 +1,13 @@
+{
+  "category": "ai",
+  "color": "#3776AB",
+  "description": "Open CV掌握",
+  "experience": {
+    "months": 0,
+    "years": 2
+  },
+  "icon": "logos:python",
+  "level": "intermediate",
+  "name": "Python",
+  "projects": []
+}

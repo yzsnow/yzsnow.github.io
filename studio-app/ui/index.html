@@ -15,10 +15,11 @@
         </div>
 
         <div class="tabs">
-            <button class="tab-btn active" data-tab="posts">文章写作台</button>
+            <button class="tab-btn active" data-tab="posts">📝 文章写作台</button>
+            <button class="tab-btn" data-tab="content">📁 目录内容</button>
             <button class="tab-btn" data-tab="studio">✨ 页面装修</button>
-            <button class="tab-btn" data-tab="settings">站点配置与关于页</button>
-            <button class="tab-btn" data-tab="publish">构建与一键推送</button>
+            <button class="tab-btn" data-tab="settings">⚙️ 站点与关于页</button>
+            <button class="tab-btn" data-tab="publish">🚀 构建与推送</button>
         </div>
 
         <div class="header-actions">
@@ -67,8 +68,8 @@
                             <span id="currentSlugBadge" style="font-size: 12px; color: var(--text-muted); font-family: Consolas, monospace;"></span>
                         </div>
                         <div style="display: flex; gap: 7px; flex-wrap: wrap;">
-                            <button class="btn btn-sm" id="toggleMetaBtn" title="收起或展开文章元信息，扩大编辑视野">⬆ 收起信息</button>
-                            <button class="btn btn-sm" id="toggleFocusBtn" title="隐藏左侧文章列表进入专注写作">⛶ 专注写作</button>
+                            <button class="btn btn-sm" id="toggleMetaBtn">⬆ 收起信息</button>
+                            <button class="btn btn-sm" id="toggleFocusBtn">⛶ 专注写作</button>
                             <button class="btn btn-sm" id="uploadImgBtn">🖼 插入图片</button>
                             <input type="file" id="uploadImgInput" accept="image/*" style="display: none;" />
                             <input type="file" id="uploadCoverInput" accept="image/*" style="display: none;" />
@@ -84,20 +85,22 @@
                                 <input type="text" id="fTitle" placeholder="例如：Astro 博客折腾笔记" />
                             </div>
                             <div class="field">
-                                <label>文件名 (Slug，支持子目录)</label>
-                                <input type="text" id="fSlug" placeholder="例如：my-first-post.md" />
+                                <label>文件名（留空则按标题自动生成）</label>
+                                <input type="text" id="fSlug" placeholder="留空自动生成，如 my-post.md" />
                             </div>
                             <div class="field">
                                 <label>发布日期</label>
                                 <input type="date" id="fPublished" />
                             </div>
                             <div class="field">
-                                <label>分类</label>
+                                <label>分类（可直接点选下方已有分类）</label>
                                 <input type="text" id="fCategory" placeholder="例如：技术 / 随笔" />
+                                <div class="chip-list" id="postCatQuickPicks" style="margin-top:3px;"></div>
                             </div>
                             <div class="field">
-                                <label>标签（逗号分隔）</label>
+                                <label>标签（可点选下方已有标签）</label>
                                 <input type="text" id="fTags" placeholder="Astro, 前端, 笔记" />
+                                <div class="chip-list" id="postTagQuickPicks" style="margin-top:3px;"></div>
                             </div>
                             <div class="field span-2">
                                 <label>封面图 URL（可选）</label>
@@ -119,31 +122,30 @@
                         </div>
                     </div>
 
-                    <!-- Markdown 快捷排版工具栏 -->
                     <div class="md-toolbar">
                         <div class="md-tool-group">
-                            <button class="md-tool-btn" data-md="h1" title="一级标题">H1</button>
-                            <button class="md-tool-btn" data-md="h2" title="二级标题">H2</button>
-                            <button class="md-tool-btn" data-md="h3" title="三级标题">H3</button>
+                            <button class="md-tool-btn" data-md="h1">H1</button>
+                            <button class="md-tool-btn" data-md="h2">H2</button>
+                            <button class="md-tool-btn" data-md="h3">H3</button>
                             <span class="md-tool-sep"></span>
-                            <button class="md-tool-btn" data-md="bold" title="加粗"><strong>B</strong></button>
-                            <button class="md-tool-btn" data-md="italic" title="斜体"><em>I</em></button>
-                            <button class="md-tool-btn" data-md="strike" title="删除线"><s>S</s></button>
-                            <button class="md-tool-btn" data-md="inlineCode" title="行内代码">&lt;/&gt;</button>
+                            <button class="md-tool-btn" data-md="bold"><strong>B</strong></button>
+                            <button class="md-tool-btn" data-md="italic"><em>I</em></button>
+                            <button class="md-tool-btn" data-md="strike"><s>S</s></button>
+                            <button class="md-tool-btn" data-md="inlineCode">&lt;/&gt;</button>
                             <span class="md-tool-sep"></span>
-                            <button class="md-tool-btn" data-md="quote" title="引用">“引用”</button>
-                            <button class="md-tool-btn" data-md="ul" title="无序列表">• 列表</button>
-                            <button class="md-tool-btn" data-md="task" title="待办事项">☑ 待办</button>
-                            <button class="md-tool-btn" data-md="codeBlock" title="代码块">代码块</button>
-                            <button class="md-tool-btn" data-md="link" title="插入链接">🔗 链接</button>
-                            <button class="md-tool-btn" data-md="table" title="插入表格">▦ 表格</button>
-                            <button class="md-tool-btn" data-md="hr" title="分割线">— 分割线</button>
+                            <button class="md-tool-btn" data-md="quote">“引用”</button>
+                            <button class="md-tool-btn" data-md="ul">• 列表</button>
+                            <button class="md-tool-btn" data-md="task">☑ 待办</button>
+                            <button class="md-tool-btn" data-md="codeBlock">代码块</button>
+                            <button class="md-tool-btn" data-md="link">🔗 链接</button>
+                            <button class="md-tool-btn" data-md="table">▦ 表格</button>
+                            <button class="md-tool-btn" data-md="hr">— 分割线</button>
                         </div>
 
                         <div class="md-tool-group">
                             <span class="editor-stats" id="editorStats">0 字 · 约 1 分钟</span>
                             <span class="md-tool-sep"></span>
-                            <button class="md-tool-btn active" id="togglePostSyncBtn" title="开启或关闭精准行号同步滚动">🔗 同步滚动：开</button>
+                            <button class="md-tool-btn active" id="togglePostSyncBtn">🔗 同步滚动：开</button>
                             <span class="md-tool-sep"></span>
                             <button class="md-tool-btn active" data-view-mode="split">分屏</button>
                             <button class="md-tool-btn" data-view-mode="edit">仅编辑</button>
@@ -174,26 +176,83 @@
             </div>
         </section>
 
-        <!-- 2. 页面装修（可视化页面元素编辑 + 双模实时预览） -->
+        <!-- 2. 📁 目录内容（相册 / 日记 / 项目展示 / 技能展示 / 时间线 / 友情链接） -->
+        <section class="view" id="view-content">
+            <div class="cc-layout">
+                <!-- 目录分类导航 -->
+                <aside class="glass-panel cc-rail">
+                    <div style="font-size:12px; font-weight:700; color:var(--text-muted); padding:4px 8px 6px;">博客目录入口</div>
+                    <button class="cc-type-btn active" data-cctype="albums">📷 相册</button>
+                    <button class="cc-type-btn" data-cctype="diary">📔 日记</button>
+                    <button class="cc-type-btn" data-cctype="projects">🚀 项目展示</button>
+                    <button class="cc-type-btn" data-cctype="skills">⚡ 技能展示</button>
+                    <button class="cc-type-btn" data-cctype="timeline">🕒 时间线</button>
+                    <button class="cc-type-btn" data-cctype="friends">🤝 友情链接</button>
+                    <div style="margin-top:auto; font-size:11.5px; color:var(--text-muted); padding:8px; line-height:1.6; border-top:1px solid var(--border-subtle);">
+                        支持可视化表单编辑与单图/多图直接上传，保存或一键推送自动同步上线。
+                    </div>
+                </aside>
+
+                <!-- 条目列表 -->
+                <aside class="glass-panel sidebar-panel">
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
+                        <strong id="ccTypeTitle" style="font-size:14px; color:var(--text-strong);">📷 相册管理</strong>
+                        <button class="btn btn-sm btn-primary" id="ccNewBtn" type="button">+ 新建</button>
+                    </div>
+                    <div id="ccTypePathHint" style="font-size:11.5px; color:var(--text-muted); font-family:Consolas, monospace;">src/content/albums</div>
+                    <input type="text" id="ccSearchInput" placeholder="搜索条目..." />
+                    <div style="font-size:12px; color:var(--text-muted);"><span id="ccCountLabel">共 0 条</span></div>
+                    <div class="post-list" id="ccItemList"></div>
+                </aside>
+
+                <!-- 专属可视化编辑表单 -->
+                <div class="glass-panel cc-editor-panel">
+                    <div class="toolbar">
+                        <strong id="ccModeLabel" style="font-size:15px; color:var(--text-strong);">编辑 · 📷 相册</strong>
+                        <div style="display:flex; gap:7px;">
+                            <button class="btn btn-sm btn-danger" id="ccDeleteBtn" style="display:none;" type="button">删除</button>
+                            <button class="btn btn-sm btn-primary" id="ccSaveBtn" type="button">💾 保存条目 (Ctrl+S)</button>
+                        </div>
+                    </div>
+
+                    <div id="ccFormContainer" style="display:flex; flex-direction:column; gap:10px;"></div>
+
+                    <details class="cc-raw-details">
+                        <summary>⚙️ 高级选项（自定义文件名与原始 JSON，一般无需修改）</summary>
+                        <div class="field" style="margin-bottom:8px;">
+                            <label>保存文件名（默认按标题自动生成）</label>
+                            <input type="text" id="ccFileIdInput" placeholder="自动生成，如 my-album/album.json" />
+                        </div>
+                        <textarea id="ccRawJson" rows="9" style="font-family:Consolas, monospace; font-size:12px; line-height:1.55;"></textarea>
+                    </details>
+                </div>
+
+                <!-- 右侧实时卡片预览 -->
+                <aside class="glass-panel cc-preview-panel">
+                    <div class="section-title" style="margin:0;">实时效果预览</div>
+                    <div id="ccPreviewBox"></div>
+                </aside>
+            </div>
+        </section>
+
+        <!-- 3. ✨ 页面装修（可视化页面元素编辑 + 双模实时预览） -->
         <section class="view" id="view-studio">
             <div class="studio-layout">
-                <!-- 左侧可视化配置面板 -->
                 <div class="glass-panel studio-controls">
                     <div class="sub-tabs">
                         <button class="sub-tab-btn active" data-subtab="hero">横幅与壁纸</button>
                         <button class="sub-tab-btn" data-subtab="profile">名片与公告</button>
                         <button class="sub-tab-btn" data-subtab="layout">导航与卡片</button>
                         <button class="sub-tab-btn" data-subtab="widgets">页脚与特效</button>
-                        <button class="sub-tab-btn" data-subtab="collections">子页面内容</button>
                     </div>
 
                     <div class="studio-scroll">
-                        <!-- 子面板 1：横幅与壁纸 -->
                         <div class="studio-pane active" id="studio-pane-hero">
                             <div class="ctrl-group">
                                 <div class="ctrl-group-title">主题配色与壁纸模式</div>
                                 <div class="field">
-                                    <label>主题色相 Hue (0 - 360)</label>
+                                    <label>主题配色（点击色卡一键切换，也可滑动微调）</label>
+                                    <div class="chip-list" id="psHuePresets" style="margin-bottom:4px;"></div>
                                     <div class="hue-preview-row">
                                         <span class="hue-swatch" id="psHueSwatch"></span>
                                         <input type="range" id="psHueRange" min="0" max="360" value="250" />
@@ -245,11 +304,11 @@
                                 </div>
                                 <div class="field">
                                     <label>横幅大标题</label>
-                                    <input type="text" id="psBannerTitle" placeholder="例如：yzsnow's Twilight" />
+                                    <input type="text" id="psBannerTitle" />
                                 </div>
                                 <div class="field">
                                     <label>副标题轮播文案（每行一句）</label>
-                                    <textarea id="psBannerSubtitles" rows="3" placeholder="每行一条打字机副标题"></textarea>
+                                    <textarea id="psBannerSubtitles" rows="3"></textarea>
                                 </div>
                             </div>
 
@@ -269,28 +328,18 @@
                                 <div class="media-list" id="psMobileWallpapers"></div>
 
                                 <div class="grid-2" style="margin-top: 4px;">
-                                    <div class="field">
-                                        <label>壁纸轮播间隔（秒）</label>
-                                        <input type="number" step="0.2" id="psCarouselInterval" />
-                                    </div>
+                                    <div class="field"><label>壁纸轮播间隔（秒）</label><input type="number" step="0.2" id="psCarouselInterval" /></div>
                                     <div class="field" style="justify-content: flex-end;">
                                         <label style="display:flex; align-items:center; gap:6px; cursor:pointer; color:var(--text);">
                                             <input type="checkbox" id="psCarouselEnable" /> 启用壁纸自动轮播
                                         </label>
                                     </div>
-                                    <div class="field">
-                                        <label>全屏模式透明度 (0~1)</label>
-                                        <input type="number" step="0.05" min="0" max="1" id="psFsOpacity" />
-                                    </div>
-                                    <div class="field">
-                                        <label>全屏模式模糊度 (px)</label>
-                                        <input type="number" step="0.5" min="0" max="20" id="psFsBlur" />
-                                    </div>
+                                    <div class="field"><label>全屏模式透明度 (0~1)</label><input type="number" step="0.05" min="0" max="1" id="psFsOpacity" /></div>
+                                    <div class="field"><label>全屏模式模糊度 (px)</label><input type="number" step="0.5" min="0" max="20" id="psFsBlur" /></div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 子面板 2：名片与公告 -->
                         <div class="studio-pane" id="studio-pane-profile">
                             <div class="ctrl-group">
                                 <div class="ctrl-group-title">作者个人名片卡片</div>
@@ -310,9 +359,9 @@
                                     <div class="field"><label>一句话简介</label><input type="text" id="psProfileBio" /></div>
                                 </div>
                                 <div class="ctrl-group-title" style="margin-top: 4px;">
-                                    <span>社交链接</span>
-                                    <button class="btn btn-xs btn-primary" id="psAddProfileLinkBtn" type="button">+ 添加链接</button>
+                                    <span>社交链接（点选平台一键添加，无需记图标代码）</span>
                                 </div>
+                                <div class="chip-list" id="psSocialQuickAdd"></div>
                                 <div class="media-list" id="psProfileLinks"></div>
                             </div>
 
@@ -325,13 +374,12 @@
                                     <label><input type="checkbox" id="psAnnLinkEnable" /> 显示底部跳转按钮</label>
                                 </div>
                                 <div class="grid-2">
-                                    <div class="field"><label>按钮文案</label><input type="text" id="psAnnLinkText" placeholder="例如：关于本站" /></div>
-                                    <div class="field"><label>跳转地址</label><input type="text" id="psAnnLinkUrl" placeholder="/about/" /></div>
+                                    <div class="field"><label>按钮文案</label><input type="text" id="psAnnLinkText" /></div>
+                                    <div class="field"><label>跳转地址</label><input type="text" id="psAnnLinkUrl" /></div>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- 子面板 3：导航与卡片 -->
                         <div class="studio-pane" id="studio-pane-layout">
                             <div class="ctrl-group">
                                 <div class="ctrl-group-title">
@@ -356,7 +404,12 @@
                                     </div>
                                     <div class="field">
                                         <label>封面占比宽度</label>
-                                        <input type="text" id="psCardCoverWidth" placeholder="例如：33%" />
+                                        <select id="psCardCoverWidth">
+                                            <option value="25%">紧凑 (25%)</option>
+                                            <option value="33%">标准 (33%)</option>
+                                            <option value="40%">宽幅 (40%)</option>
+                                            <option value="50%">对半 (50%)</option>
+                                        </select>
                                     </div>
                                     <div class="field">
                                         <label>标题字号</label>
@@ -366,10 +419,7 @@
                                             <option value="text-3xl">大号 (text-3xl)</option>
                                         </select>
                                     </div>
-                                    <div class="field">
-                                        <label>版权协议名称</label>
-                                        <input type="text" id="psLicenseName" />
-                                    </div>
+                                    <div class="field"><label>版权协议名称</label><input type="text" id="psLicenseName" /></div>
                                 </div>
                                 <div class="checkbox-row">
                                     <label><input type="checkbox" id="psCardShowContent" /> 显示简介摘要</label>
@@ -387,15 +437,15 @@
                             </div>
                         </div>
 
-                        <!-- 子面板 4：页脚与特效 -->
                         <div class="studio-pane" id="studio-pane-widgets">
                             <div class="ctrl-group">
-                                <div class="ctrl-group-title">页脚配置</div>
-                                <div class="checkbox-row">
-                                    <label><input type="checkbox" id="psFooterEnable" /> 启用自定义页脚 HTML</label>
+                                <div class="ctrl-group-title">
+                                    <span>页脚配置</span>
+                                    <button class="btn btn-xs" id="psFooterTplBtn" type="button">✨ 填入推荐文案</button>
                                 </div>
+                                <div class="checkbox-row"><label><input type="checkbox" id="psFooterEnable" /> 显示页脚附加文字</label></div>
                                 <div class="field"><label>建站日期</label><input type="date" id="psFooterStartDate" /></div>
-                                <div class="field"><label>自定义页脚 HTML</label><textarea id="psFooterHtml" rows="2" placeholder="例如：由 Astro & Twilight 驱动"></textarea></div>
+                                <div class="field"><label>页脚附加文字（直接写纯文本即可，也支持 HTML）</label><textarea id="psFooterHtml" rows="2" placeholder="例如：由 梅雪 维护 · 欢迎交流"></textarea></div>
                             </div>
 
                             <div class="ctrl-group">
@@ -419,19 +469,15 @@
                                             <option value="tencent">QQ 音乐 (tencent)</option>
                                         </select>
                                     </div>
-                                    <div class="field" style="grid-column: span 2;">
-                                        <label>歌单 ID</label>
-                                        <input type="text" id="psMusicId" />
-                                    </div>
+                                    <div class="field" style="grid-column: span 2;"><label>歌单 ID</label><input type="text" id="psMusicId" /></div>
                                 </div>
                             </div>
 
                             <div class="ctrl-group">
                                 <div class="ctrl-group-title">粒子特效 / 看板娘 Pio / 加载动画</div>
                                 <div class="grid-2">
-                                    <div class="checkbox-row"><label><input type="checkbox" id="psParticleEnable" /> 启用樱花/粒子特效</label></div>
+                                    <div class="checkbox-row"><label><input type="checkbox" id="psParticleEnable" /> 启用粒子特效</label></div>
                                     <div class="field"><label>粒子数量</label><input type="number" id="psParticleNum" min="1" max="80" /></div>
-
                                     <div class="checkbox-row"><label><input type="checkbox" id="psPioEnable" /> 启用看板娘 Pio</label></div>
                                     <div class="field">
                                         <label>看板娘位置</label>
@@ -441,45 +487,8 @@
                                         </select>
                                     </div>
                                     <div class="field" style="grid-column: span 2;"><label>看板娘欢迎语</label><input type="text" id="psPioWelcome" /></div>
-
                                     <div class="checkbox-row"><label><input type="checkbox" id="psLoadingEnable" /> 启用开屏加载动画</label></div>
                                     <div class="field"><label>加载提示文字</label><input type="text" id="psLoadingText" /></div>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 子面板 5：子页面 JSON 内容管理 -->
-                        <div class="studio-pane" id="studio-pane-collections">
-                            <div class="ctrl-group">
-                                <div class="ctrl-group-title">
-                                    <span>选择要编辑的页面模块</span>
-                                    <button class="btn btn-xs btn-primary" id="psNewColItemBtn" type="button">+ 新建条目</button>
-                                </div>
-                                <select id="psCollectionSelect">
-                                    <option value="friends">🤝 友情链接 (src/content/friends)</option>
-                                    <option value="projects">🚀 项目作品 (src/content/projects)</option>
-                                    <option value="skills">⚡ 技能栈 (src/content/skills)</option>
-                                    <option value="timeline">🕒 成长时间线 (src/content/timeline)</option>
-                                    <option value="diary">📔 生活日记 (src/content/diary)</option>
-                                </select>
-                                <div class="collection-list" id="psCollectionList"></div>
-                            </div>
-
-                            <div class="ctrl-group">
-                                <div class="ctrl-group-title">
-                                    <span>条目详情编辑（右侧实时预览）</span>
-                                    <div style="display:flex; gap:6px;">
-                                        <button class="btn btn-xs btn-danger" id="psDelColItemBtn" style="display:none;" type="button">删除</button>
-                                        <button class="btn btn-xs btn-primary" id="psSaveColItemBtn" type="button">💾 保存条目</button>
-                                    </div>
-                                </div>
-                                <div class="field">
-                                    <label>文件名（支持子目录，如 my-project/intro.json）</label>
-                                    <input type="text" id="psColItemId" />
-                                </div>
-                                <div class="field">
-                                    <label>JSON 数据内容</label>
-                                    <textarea id="psColItemJson" rows="12" style="font-family: Consolas, monospace; font-size: 12.5px; line-height: 1.6;"></textarea>
                                 </div>
                             </div>
                         </div>
@@ -500,13 +509,13 @@
                         <div id="realRouteBar" style="display: none; align-items: center; gap: 6px;">
                             <select id="realRouteSelect" style="width: auto; padding: 4px 8px; font-size: 12px;">
                                 <option value="/">首页 (/)</option>
-                                <option value="/about/">关于页 (/about/)</option>
-                                <option value="/friends/">友链页 (/friends/)</option>
-                                <option value="/projects/">项目页 (/projects/)</option>
-                                <option value="/skills/">技能页 (/skills/)</option>
+                                <option value="/albums/">相册 (/albums/)</option>
+                                <option value="/diary/">日记 (/diary/)</option>
+                                <option value="/projects/">项目 (/projects/)</option>
+                                <option value="/skills/">技能 (/skills/)</option>
                                 <option value="/timeline/">时间线 (/timeline/)</option>
-                                <option value="/diary/">日记页 (/diary/)</option>
-                                <option value="/archive/">归档页 (/archive/)</option>
+                                <option value="/friends/">友链 (/friends/)</option>
+                                <option value="/about/">关于 (/about/)</option>
                             </select>
                             <button class="btn btn-xs" id="refreshRealIframeBtn" type="button">↻ 刷新</button>
                             <button class="btn btn-xs btn-success" id="startDevFromStudioBtn" type="button">▶ 启动预览服务</button>
@@ -522,7 +531,6 @@
                         <div class="mockup-browser" id="mockupBrowser">
                             <div class="mockup-canvas dark-site" id="mockupCanvas"></div>
                         </div>
-
                         <div class="real-iframe-wrap" id="realIframeWrap" style="display: none;">
                             <iframe class="real-iframe" id="realPreviewIframe" title="真实博客本地预览"></iframe>
                         </div>
@@ -531,7 +539,7 @@
             </div>
         </section>
 
-        <!-- 3. 站点配置与关于页（含关于页实时预览） -->
+        <!-- 4. ⚙️ 站点配置与关于页 -->
         <section class="view" id="view-settings">
             <div class="settings-stack">
                 <div class="settings-grid">
@@ -544,7 +552,11 @@
                             <div class="field"><label>作者名称</label><input type="text" id="sProfileName" /></div>
                             <div class="field"><label>建站日期 (运行时间起点)</label><input type="date" id="sStartDate" /></div>
                             <div class="field" style="grid-column: span 2;"><label>个人简介</label><input type="text" id="sProfileBio" /></div>
-                            <div class="field"><label>主题默认色相 (0-360)</label><input type="number" id="sHue" min="0" max="360" /></div>
+                            <div class="field">
+                                <label>主题配色（点击色卡或填色相值）</label>
+                                <input type="number" id="sHue" min="0" max="360" />
+                                <div class="chip-list" id="settingsHuePresets" style="margin-top:4px;"></div>
+                            </div>
                             <div class="field">
                                 <label>默认主题模式</label>
                                 <select id="sDefaultTheme">
@@ -581,20 +593,20 @@
                         </div>
 
                         <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                            <span style="font-size: 12px; color: var(--text-muted);">提示：更多页面装修元素可在顶部「✨ 页面装修」中实时预览</span>
-                            <button class="btn btn-primary" id="saveSettingsBtn">💾 保存全部配置与关于页</button>
+                            <span style="font-size: 12px; color: var(--text-muted);">站点配置与下方关于页已解耦，互不覆盖</span>
+                            <button class="btn btn-primary" id="saveSettingsBtn">💾 保存站点配置</button>
                         </div>
                     </div>
                 </div>
 
-                <!-- 关于页宽屏双栏 Markdown + 实时预览 -->
+                <!-- 关于页独立双栏 Markdown + 实时预览 -->
                 <div class="glass-panel card-pad about-studio-card">
                     <div class="toolbar">
                         <h2 class="section-title" style="margin: 0;">关于页内容编辑与实时预览 (src/content/about.md)</h2>
                         <div style="display: flex; gap: 7px; align-items: center;">
                             <button class="btn btn-sm" id="aboutUploadImgBtn" type="button">🖼 插入图片</button>
                             <input type="file" id="aboutUploadImgInput" accept="image/*" style="display: none;" />
-                            <button class="btn btn-sm btn-primary" id="saveAboutOnlyBtn" type="button">💾 保存关于页 (Ctrl+S)</button>
+                            <button class="btn btn-sm btn-primary" id="saveAboutOnlyBtn" type="button">💾 仅保存关于页</button>
                         </div>
                     </div>
 
@@ -640,8 +652,13 @@
             </div>
         </section>
 
-        <!-- 4. 构建与一键推送上线 -->
+        <!-- 5. 🚀 构建与一键推送上线 -->
         <section class="view" id="view-publish">
+            <div class="dirty-banner ok" id="prePushDirtyBanner">
+                <span id="prePushDirtyText">✅ 所有编辑区改动均已落盘保存，可以放心构建并推送。</span>
+                <button class="btn btn-sm btn-primary" id="saveAllDirtyBtn" style="display:none;" type="button">💾 一键全部保存</button>
+            </div>
+
             <div class="settings-grid">
                 <div class="glass-panel card-pad">
                     <h2 class="section-title">Git 仓库状态</h2>
@@ -669,13 +686,13 @@
                         <label><input type="checkbox" id="skipBuildCheck" /> 跳过本地构建，直接提交推送（由 GitHub Actions 构建）</label>
                     </div>
                     <div style="display: flex; gap: 9px; flex-wrap: wrap;">
-                        <button class="btn" id="runBuildBtn">🔨 仅运行本地构建验证</button>
-                        <button class="btn btn-primary" id="publishNowBtn">🚀 一键提交并推送上线</button>
+                        <button class="btn" id="runBuildBtn">🔨 自动保存并本地构建验证</button>
+                        <button class="btn btn-primary" id="publishNowBtn">🚀 自动保存全部改动并推送上线</button>
                         <button class="btn btn-success" id="openActionsBtn">查看 Actions 进度</button>
                     </div>
                     <div>
-                        <label style="display: block; margin-bottom: 6px;">执行日志</label>
-                        <div class="log-box" id="publishLog">准备就绪。点击上方按钮开始本地构建或推送上线。</div>
+                        <label style="display: block; margin-bottom: 6px;">执行日志（含本次实际提交的文件清单）</label>
+                        <div class="log-box" id="publishLog">准备就绪。点击上方按钮会自动保存所有未落盘改动，再执行构建与推送。</div>
                     </div>
                 </div>
             </div>
@@ -685,6 +702,7 @@
     <div class="toast" id="toast"></div>
 
     <script src="sync-scroll.js"></script>
+    <script src="content-center.js"></script>
     <script src="page-studio.js"></script>
     <script src="app.js"></script>
 </body>

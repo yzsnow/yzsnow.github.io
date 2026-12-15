@@ -41,6 +41,7 @@ import { pathsEqual, url } from "@utils/url";
 import FontLoader from "@components/fontLoader.astro";
 import LoadingOverlay from "@components/loadingOverlay.astro";
 import ReadingProgress from "@components/readingProgress.astro";
+import CustomScrollbar from "@components/customScrollbar.astro";
 import ConfigCarrier from "@components/configCarrier.astro";
 import MusicPlayer from "@components/musicPlayer.svelte";
 import Pio from "@components/pio.svelte";
@@ -247,6 +248,8 @@ const { enabled: analyticsEnabled, code: analyticsCode } = getAnalyticsConfig();
         <LoadingOverlay />
         <!-- 顶部阅读进度条 -->
         <ReadingProgress />
+        <!-- 悬浮可拖拽滚动条 -->
+        <CustomScrollbar />
         <!-- 全局配置载体 -->
         <ConfigCarrier />
         <!-- 页面顶部渐变高光效果 - 只在full和semifull模式下显示 -->

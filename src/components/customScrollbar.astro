@@ -1,0 +1,677 @@
+---
+---
+
+<div id="custom-scrollbar" class="custom-scrollbar" data-scrollable="false" aria-hidden="true">
+    <div id="custom-scrollbar-track" class="custom-scrollbar-track">
+        <div
+            id="custom-scrollbar-thumb"
+            class="custom-scrollbar-thumb"
+            role="scrollbar"
+            aria-label="页面滚动条"
+            aria-orientation="vertical"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            aria-valuenow="0"
+            tabindex="-1"
+        ></div>
+    </div>
+    <div id="custom-scrollbar-tooltip" class="custom-scrollbar-tooltip" aria-hidden="true">0%</div>
+</div>
+
+<style is:global>
+    :root {
+        --custom-scrollbar-thumb: color-mix(in oklch, var(--primary) 62%, oklch(0.32 0.03 var(--hue)) 38%);
+        --custom-scrollbar-thumb-hover: var(--primary);
+        --custom-scrollbar-thumb-active: color-mix(in oklch, var(--primary) 86%, oklch(0.25 0.04 var(--hue)) 14%);
+        --custom-scrollbar-thumb-ring: rgba(255, 255, 255, 0.55);
+        --custom-scrollbar-track-bg: rgba(255, 255, 255, 0.42);
+        --custom-scrollbar-track-border: rgba(0, 0, 0, 0.08);
+    }
+
+    :root.dark {
+        --custom-scrollbar-thumb: color-mix(in oklch, var(--primary) 72%, white 28%);
+        --custom-scrollbar-thumb-hover: color-mix(in oklch, var(--primary) 88%, white 12%);
+        --custom-scrollbar-thumb-active: var(--primary);
+        --custom-scrollbar-thumb-ring: rgba(0, 0, 0, 0.45);
+        --custom-scrollbar-track-bg: rgba(18, 20, 28, 0.48);
+        --custom-scrollbar-track-border: rgba(255, 255, 255, 0.14);
+    }
+
+    html.is-scrollbar-dragging,
+    html.is-scrollbar-dragging body {
+        scroll-behavior: auto !important;
+        user-select: none !important;
+        -webkit-user-select: none !important;
+        cursor: grabbing !important;
+    }
+
+    html.is-scrollbar-dragging * {
+        cursor: grabbing !important;
+    }
+
+    #custom-scrollbar {
+        position: fixed;
+        top: 6px;
+        bottom: 6px;
+        right: 0;
+        width: 18px;
+        z-index: 95;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.25s ease;
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: none;
+    }
+
+    #custom-scrollbar[data-scrollable="true"] {
+        pointer-events: auto;
+        opacity: 0.5;
+    }
+
+    #custom-scrollbar[data-scrollable="true"].is-scrolling {
+        opacity: 0.92;
+    }
+
+    #custom-scrollbar[data-scrollable="true"]:hover,
+    #custom-scrollbar[data-scrollable="true"]:focus-within,
+    #custom-scrollbar[data-scrollable="true"].is-dragging {
+        opacity: 1;
+    }
+
+    html.is-loading #custom-scrollbar {
+        opacity: 0 !important;
+        pointer-events: none !important;
+    }
+
+    .custom-scrollbar-track {
+        position: relative;
+        width: 100%;
+        height: 100%;
+        cursor: pointer;
+        touch-action: none;
+    }
+
+    .custom-scrollbar-track::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: 3px;
+        width: 10px;
+        border-radius: 9999px;
+        background: var(--custom-scrollbar-track-bg);
+        border: 1px solid var(--custom-scrollbar-track-border);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        opacity: 0;
+        transform: scaleX(0.65);
+        transform-origin: right center;
+        transition:
+            opacity 0.2s ease,
+            transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+    }
+
+    #custom-scrollbar:hover .custom-scrollbar-track::before,
+    #custom-scrollbar:focus-within .custom-scrollbar-track::before,
+    #custom-scrollbar.is-dragging .custom-scrollbar-track::before {
+        opacity: 1;
+        transform: scaleX(1);
+    }
+
+    .custom-scrollbar-thumb {
+        position: absolute;
+        top: 0;
+        right: 4px;
+        width: 5px;
+        min-height: 44px;
+        border-radius: 9999px;
+        background: var(--custom-scrollbar-thumb);
+        box-shadow:
+            0 0 0 1px var(--custom-scrollbar-thumb-ring),
+            0 2px 6px rgba(0, 0, 0, 0.14);
+        cursor: grab;
+        touch-action: none;
+        will-change: transform, height;
+        transition:
+            width 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+            right 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 0.18s ease,
+            box-shadow 0.18s ease;
+    }
+
+    /* 扩大滑块自身的隐形命中区域，方便边缘快速抓握 */
+    .custom-scrollbar-thumb::after {
+        content: "";
+        position: absolute;
+        inset: -2px -4px -2px -9px;
+    }
+
+    #custom-scrollbar:hover .custom-scrollbar-thumb,
+    #custom-scrollbar:focus-within .custom-scrollbar-thumb {
+        width: 8px;
+        right: 4px;
+        background: var(--custom-scrollbar-thumb-hover);
+        box-shadow:
+            0 0 0 1px var(--custom-scrollbar-thumb-ring),
+            0 0 12px color-mix(in oklch, var(--primary) 45%, transparent);
+    }
+
+    #custom-scrollbar.is-dragging .custom-scrollbar-thumb {
+        width: 8px;
+        right: 4px;
+        cursor: grabbing;
+        background: var(--custom-scrollbar-thumb-active);
+        box-shadow:
+            0 0 0 1px var(--custom-scrollbar-thumb-ring),
+            0 0 14px color-mix(in oklch, var(--primary) 65%, transparent);
+    }
+
+    .custom-scrollbar-thumb:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    .custom-scrollbar-tooltip {
+        position: absolute;
+        top: 0;
+        right: 22px;
+        padding: 0.2rem 0.5rem;
+        border-radius: 9999px;
+        font-size: 0.75rem;
+        line-height: 1.2;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
+        color: var(--btn-content);
+        background: var(--card-bg-transparent);
+        border: 1px solid color-mix(in oklch, var(--primary) 28%, transparent);
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        pointer-events: none;
+        white-space: nowrap;
+        opacity: 0;
+        will-change: transform, opacity;
+        transition: opacity 0.16s ease;
+    }
+
+    :root.dark .custom-scrollbar-tooltip {
+        color: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
+    }
+
+    #custom-scrollbar.is-dragging .custom-scrollbar-tooltip {
+        opacity: 1;
+    }
+
+    @media (max-width: 768px) {
+        #custom-scrollbar {
+            width: 14px;
+            top: 4px;
+            bottom: 4px;
+        }
+
+        .custom-scrollbar-track::before {
+            right: 2px;
+            width: 8px;
+        }
+
+        .custom-scrollbar-thumb {
+            right: 3px;
+            width: 4px;
+        }
+
+        #custom-scrollbar:hover .custom-scrollbar-thumb,
+        #custom-scrollbar:focus-within .custom-scrollbar-thumb,
+        #custom-scrollbar.is-dragging .custom-scrollbar-thumb {
+            width: 7px;
+            right: 2.5px;
+        }
+
+        .custom-scrollbar-tooltip {
+            right: 18px;
+        }
+    }
+
+    /* 高对比度模式适配（WCAG 1.4.11 & prefers-contrast: more） */
+    @media (prefers-contrast: more) {
+        :root {
+            --custom-scrollbar-thumb: #000000;
+            --custom-scrollbar-thumb-hover: #000000;
+            --custom-scrollbar-thumb-active: #000000;
+            --custom-scrollbar-thumb-ring: #ffffff;
+            --custom-scrollbar-track-bg: #ffffff;
+            --custom-scrollbar-track-border: #000000;
+        }
+
+        :root.dark {
+            --custom-scrollbar-thumb: #ffffff;
+            --custom-scrollbar-thumb-hover: #ffffff;
+            --custom-scrollbar-thumb-active: #ffffff;
+            --custom-scrollbar-thumb-ring: #000000;
+            --custom-scrollbar-track-bg: #000000;
+            --custom-scrollbar-track-border: #ffffff;
+        }
+
+        #custom-scrollbar[data-scrollable="true"] {
+            opacity: 1;
+        }
+
+        .custom-scrollbar-track::before {
+            opacity: 1;
+            transform: scaleX(1);
+            width: 12px;
+        }
+
+        .custom-scrollbar-thumb {
+            width: 10px;
+            right: 4px;
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        #custom-scrollbar,
+        .custom-scrollbar-track::before,
+        .custom-scrollbar-thumb,
+        .custom-scrollbar-tooltip {
+            transition: none !important;
+        }
+    }
+
+    @media print {
+        #custom-scrollbar {
+            display: none !important;
+        }
+    }
+</style>
+
+<script>
+    declare global {
+        interface Window {
+            __twilightCustomScrollbarInit?: boolean;
+        }
+    }
+
+    (() => {
+        if (typeof window === "undefined" || window.__twilightCustomScrollbarInit) {
+            return;
+        }
+        window.__twilightCustomScrollbarInit = true;
+
+        const MIN_THUMB_HEIGHT = 44;
+        const IDLE_HIDE_DELAY = 900;
+
+        let rafId: number | null = null;
+        let idleTimer: number | null = null;
+        let isDragging = false;
+        let activePointerId: number | null = null;
+        let captureTarget: HTMLElement | null = null;
+        let dragStartClientY = 0;
+        let dragStartScrollTop = 0;
+
+        function clamp(value: number, min: number, max: number): number {
+            return Math.min(Math.max(value, min), max);
+        }
+
+        function getElements() {
+            const root = document.getElementById("custom-scrollbar");
+            const track = document.getElementById("custom-scrollbar-track");
+            const thumb = document.getElementById("custom-scrollbar-thumb");
+            const tooltip = document.getElementById("custom-scrollbar-tooltip");
+            if (!root || !track || !thumb || !tooltip) {
+                return null;
+            }
+            return { root, track, thumb, tooltip };
+        }
+
+        function getMetrics(track: HTMLElement) {
+            const viewportHeight = window.innerHeight;
+            const docEl = document.documentElement;
+            const body = document.body;
+            const scrollHeight = Math.max(
+                docEl.scrollHeight,
+                body ? body.scrollHeight : 0,
+            );
+            const maxScroll = Math.max(0, scrollHeight - viewportHeight);
+            const scrollTop = clamp(
+                window.scrollY || docEl.scrollTop || 0,
+                0,
+                maxScroll,
+            );
+            const trackHeight = track.clientHeight;
+            const rawThumbHeight =
+                scrollHeight > 0 ? (viewportHeight / scrollHeight) * trackHeight : trackHeight;
+            const thumbHeight = clamp(rawThumbHeight, MIN_THUMB_HEIGHT, trackHeight);
+            const maxThumbTravel = Math.max(0, trackHeight - thumbHeight);
+
+            return {
+                viewportHeight,
+                scrollHeight,
+                maxScroll,
+                scrollTop,
+                trackHeight,
+                thumbHeight,
+                maxThumbTravel,
+            };
+        }
+
+        function updateScrollbar() {
+            rafId = null;
+            const els = getElements();
+            if (!els) return;
+
+            const { root, track, thumb, tooltip } = els;
+            const heightExtend = document.getElementById("page-height-extend");
+            const isExtendingForTransition =
+                heightExtend !== null && !heightExtend.classList.contains("hidden");
+            if (isExtendingForTransition && !isDragging) {
+                return;
+            }
+
+            const { maxScroll, scrollTop, trackHeight, thumbHeight, maxThumbTravel } =
+                getMetrics(track);
+
+            const isScrollable = maxScroll > 2 && trackHeight > 0;
+            root.dataset.scrollable = isScrollable ? "true" : "false";
+            root.setAttribute("aria-hidden", isScrollable ? "false" : "true");
+            thumb.tabIndex = isScrollable ? 0 : -1;
+
+            if (!isScrollable) {
+                thumb.setAttribute("aria-valuenow", "0");
+                return;
+            }
+
+            const ratio = maxScroll > 0 ? clamp(scrollTop / maxScroll, 0, 1) : 0;
+            const thumbTop = ratio * maxThumbTravel;
+            const percent = Math.round(ratio * 100);
+
+            thumb.style.height = `${thumbHeight}px`;
+            thumb.style.transform = `translate3d(0, ${thumbTop}px, 0)`;
+            thumb.setAttribute("aria-valuenow", String(percent));
+
+            tooltip.textContent = `${percent}%`;
+            const tooltipHeight = tooltip.offsetHeight || 22;
+            const tooltipTop = clamp(
+                thumbTop + thumbHeight / 2 - tooltipHeight / 2,
+                4,
+                Math.max(4, trackHeight - tooltipHeight - 4),
+            );
+            tooltip.style.transform = `translate3d(0, ${tooltipTop}px, 0)`;
+        }
+
+        function scheduleUpdate() {
+            if (rafId === null) {
+                rafId = window.requestAnimationFrame(updateScrollbar);
+            }
+        }
+
+        function markScrolling() {
+            const root = document.getElementById("custom-scrollbar");
+            if (!root || root.dataset.scrollable !== "true") return;
+
+            root.classList.add("is-scrolling");
+            if (idleTimer !== null) {
+                window.clearTimeout(idleTimer);
+            }
+            idleTimer = window.setTimeout(() => {
+                idleTimer = null;
+                if (!isDragging) {
+                    root.classList.remove("is-scrolling");
+                }
+            }, IDLE_HIDE_DELAY);
+        }
+
+        function scrollInstantTo(targetY: number) {
+            window.scrollTo({
+                top: targetY,
+                behavior: "instant" as ScrollBehavior,
+            });
+        }
+
+        function stopDragging() {
+            if (!isDragging) return;
+            isDragging = false;
+
+            if (captureTarget && activePointerId !== null) {
+                try {
+                    if (captureTarget.hasPointerCapture(activePointerId)) {
+                        captureTarget.releasePointerCapture(activePointerId);
+                    }
+                } catch {
+                    // Ignore release errors if pointer is already gone
+                }
+            }
+            activePointerId = null;
+            captureTarget = null;
+
+            document.documentElement.classList.remove("is-scrollbar-dragging");
+            const root = document.getElementById("custom-scrollbar");
+            if (root) {
+                root.classList.remove("is-dragging");
+            }
+            markScrolling();
+            scheduleUpdate();
+        }
+
+        function startDragging(
+            e: PointerEvent,
+            target: HTMLElement,
+            initialScrollTop: number,
+        ) {
+            const root = document.getElementById("custom-scrollbar");
+            if (!root) return;
+
+            isDragging = true;
+            activePointerId = e.pointerId;
+            captureTarget = target;
+            dragStartClientY = e.clientY;
+            dragStartScrollTop = initialScrollTop;
+
+            document.documentElement.classList.add("is-scrollbar-dragging");
+            root.classList.add("is-dragging", "is-scrolling");
+
+            try {
+                target.setPointerCapture(e.pointerId);
+            } catch {
+                // Fallback to window listeners if capture is unsupported
+            }
+        }
+
+        function handlePointerDown(e: PointerEvent) {
+            if (e.pointerType === "mouse" && e.button !== 0) return;
+            const els = getElements();
+            if (!els) return;
+
+            const { root, track, thumb } = els;
+            if (root.dataset.scrollable !== "true") return;
+
+            e.preventDefault();
+            e.stopPropagation();
+
+            const metrics = getMetrics(track);
+            if (metrics.maxScroll <= 0) return;
+
+            if (e.target === thumb || thumb.contains(e.target as Node)) {
+                startDragging(e, thumb, metrics.scrollTop);
+                updateScrollbar();
+                return;
+            }
+
+            // 点击轨道：立即将滑块中心跳转到点击位置，并允许继续顺手拖拽
+            const trackRect = track.getBoundingClientRect();
+            const clickY = e.clientY - trackRect.top;
+            const targetThumbTop = clamp(
+                clickY - metrics.thumbHeight / 2,
+                0,
+                metrics.maxThumbTravel,
+            );
+            const targetRatio =
+                metrics.maxThumbTravel > 0 ? targetThumbTop / metrics.maxThumbTravel : 0;
+            const targetScrollTop = targetRatio * metrics.maxScroll;
+
+            startDragging(e, track, targetScrollTop);
+            scrollInstantTo(targetScrollTop);
+            updateScrollbar();
+        }
+
+        function handlePointerMove(e: PointerEvent) {
+            if (!isDragging) return;
+            if (activePointerId !== null && e.pointerId !== activePointerId) return;
+
+            const els = getElements();
+            if (!els) return;
+
+            const { track } = els;
+            const metrics = getMetrics(track);
+            if (metrics.maxScroll <= 0 || metrics.maxThumbTravel <= 0) return;
+
+            const deltaY = e.clientY - dragStartClientY;
+            const deltaScroll = (deltaY / metrics.maxThumbTravel) * metrics.maxScroll;
+            const targetScrollTop = clamp(
+                dragStartScrollTop + deltaScroll,
+                0,
+                metrics.maxScroll,
+            );
+
+            scrollInstantTo(targetScrollTop);
+            updateScrollbar();
+        }
+
+        function handleKeyDown(e: KeyboardEvent) {
+            const els = getElements();
+            if (!els || els.root.dataset.scrollable !== "true") return;
+
+            const step = Math.max(80, Math.round(window.innerHeight * 0.12));
+            const pageStep = Math.round(window.innerHeight * 0.85);
+            const metrics = getMetrics(els.track);
+
+            switch (e.key) {
+                case "ArrowDown":
+                    e.preventDefault();
+                    window.scrollBy({ top: step, behavior: "smooth" });
+                    break;
+                case "ArrowUp":
+                    e.preventDefault();
+                    window.scrollBy({ top: -step, behavior: "smooth" });
+                    break;
+                case "PageDown":
+                    e.preventDefault();
+                    window.scrollBy({ top: pageStep, behavior: "smooth" });
+                    break;
+                case "PageUp":
+                    e.preventDefault();
+                    window.scrollBy({ top: -pageStep, behavior: "smooth" });
+                    break;
+                case "Home":
+                    e.preventDefault();
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                    break;
+                case "End":
+                    e.preventDefault();
+                    window.scrollTo({ top: metrics.maxScroll, behavior: "smooth" });
+                    break;
+            }
+        }
+
+        function bindEvents() {
+            const els = getElements();
+            if (!els) return;
+
+            const { track, thumb } = els;
+            track.addEventListener("pointerdown", handlePointerDown);
+            track.addEventListener("lostpointercapture", stopDragging);
+            thumb.addEventListener("keydown", handleKeyDown);
+            window.addEventListener("pointermove", handlePointerMove);
+            window.addEventListener("pointerup", stopDragging);
+            window.addEventListener("pointercancel", stopDragging);
+            window.addEventListener("blur", stopDragging);
+
+            window.addEventListener(
+                "scroll",
+                () => {
+                    markScrolling();
+                    scheduleUpdate();
+                },
+                { passive: true },
+            );
+            window.addEventListener("resize", scheduleUpdate, { passive: true });
+            window.addEventListener("load", scheduleUpdate, { passive: true });
+
+            let resizeObserver: ResizeObserver | null = null;
+            const observeLayoutContainers = () => {
+                if (!resizeObserver) return;
+                resizeObserver.disconnect();
+                resizeObserver.observe(document.documentElement);
+                if (document.body) {
+                    resizeObserver.observe(document.body);
+                }
+                const mainGrid = document.getElementById("main-grid");
+                if (mainGrid) {
+                    resizeObserver.observe(mainGrid);
+                }
+                const contentWrapper = document.getElementById("content-wrapper");
+                if (contentWrapper) {
+                    resizeObserver.observe(contentWrapper);
+                }
+            };
+
+            if (typeof ResizeObserver !== "undefined") {
+                resizeObserver = new ResizeObserver(scheduleUpdate);
+                observeLayoutContainers();
+            }
+
+            if (typeof MutationObserver !== "undefined") {
+                const classObserver = new MutationObserver(() => {
+                    scheduleUpdate();
+                    window.setTimeout(scheduleUpdate, 650);
+                });
+                classObserver.observe(document.documentElement, {
+                    attributes: true,
+                    attributeFilter: ["class"],
+                });
+            }
+
+            document.addEventListener("twilight:page:loaded", () => {
+                observeLayoutContainers();
+                window.setTimeout(scheduleUpdate, 60);
+            });
+
+            const bindSwup = () => {
+                if (window.swup && window.swup.hooks) {
+                    window.swup.hooks.on("content:replace", () => {
+                        stopDragging();
+                        observeLayoutContainers();
+                        window.setTimeout(scheduleUpdate, 80);
+                    });
+                    window.swup.hooks.on("page:view", () => {
+                        observeLayoutContainers();
+                        window.setTimeout(scheduleUpdate, 120);
+                    });
+                    window.swup.hooks.on("visit:end", () => {
+                        // 等待 #page-height-extend 隐藏（base.astro 中为 300ms）
+                        window.setTimeout(() => {
+                            observeLayoutContainers();
+                            scheduleUpdate();
+                        }, 360);
+                    });
+                }
+            };
+
+            if (window.swup && window.swup.hooks) {
+                bindSwup();
+            } else {
+                document.addEventListener("swup:enable", bindSwup, { once: true });
+            }
+
+            scheduleUpdate();
+        }
+
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", bindEvents, { once: true });
+        } else {
+            bindEvents();
+        }
+    })();
+</script>

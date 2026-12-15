@@ -1,32 +1,98 @@
 /**
- * 「页面装修」可视化博客元素编辑与双模实时预览模块
- * 支持编辑 twilight.config.yaml 中的全部视觉页面元素 + 子页面内容（友链/项目/技能/时间线/日记），
- * 右侧提供「⚡ 即时可视化预览」（0ms 实时联动）与「🌐 真实 Astro 站点预览」（内嵌 localhost:4321 iframe）。
+ * 「✨ 页面装修」极简可视化博客元素编辑与双模实时预览模块
+ * - 主题色一键色卡（无需猜 Hue 数值）
+ * - 社交链接：一键添加常用平台 + 中文图标下拉 + 误写图标前缀自动纠偏（彻底防止 fa6-solid:qq 报错）
+ * - 导航栏菜单：中文内置页面名 + 复选框点选子菜单（无需手写英文逗号串）
+ * - 卡片宽度、页脚快捷模板等去代码化简化控件
  */
 window.initPageStudio = function initPageStudio(ctx) {
-    const { invoke, showToast, escapeHtml, assetUrl, uploadImageFile, syncDevServerStatus } = ctx;
+    const { invoke, showToast, escapeHtml, assetUrl, uploadImageFile, syncDevServerStatus, setDirty, onConfigSaved } = ctx;
     const $ = (id) => document.getElementById(id);
 
     let cfg = null;
     let activeSubTab = "hero";
-    let previewMode = "mockup"; // 'mockup' | 'real'
-    let viewportMode = "desktop"; // 'desktop' | 'mobile'
-    let currentCollection = "friends";
-    let collectionItems = [];
-    let activeItemId = null;
+    let previewMode = "mockup";
+    let viewportMode = "desktop";
+    let dirty = false;
 
-    const PRESET_NAV_PAGES = ["Home", "Archive", "Friends", "About", "Projects", "Skills", "Timeline", "Diary", "Albums"];
+    const HUE_PRESETS = [
+        { name: "暮光紫", hue: 250 },
+        { name: "晴空蓝", hue: 210 },
+        { name: "翡翠青", hue: 168 },
+        { name: "青草绿", hue: 140 },
+        { name: "琥珀橙", hue: 32 },
+        { name: "樱花粉", hue: 335 },
+        { name: "绯红", hue: 355 },
+    ];
+
+    // 全部经过本仓库 @iconify-json/* 校验存在的图标
+    const SOCIAL_PLATFORMS = [
+        { key: "github", label: "GitHub", icon: "fa6-brands:github", placeholder: "https://github.com/你的用户名" },
+        { key: "qq", label: "QQ", icon: "fa6-brands:qq", placeholder: "https://qm.qq.com/q/你的加群或名片链接" },
+        { key: "bilibili", label: "哔哩哔哩", icon: "fa6-brands:bilibili", placeholder: "https://space.bilibili.com/你的UID" },
+        { key: "weixin", label: "微信", icon: "fa6-brands:weixin", placeholder: "微信二维码页链接或微信号链接" },
+        { key: "email", label: "邮箱", icon: "fa6-solid:envelope", placeholder: "mailto:yourname@example.com" },
+        { key: "zhihu", label: "知乎", icon: "fa6-brands:zhihu", placeholder: "https://www.zhihu.com/people/..." },
+        { key: "weibo", label: "微博", icon: "fa6-brands:weibo", placeholder: "https://weibo.com/..." },
+        { key: "x", label: "X / Twitter", icon: "fa6-brands:x-twitter", placeholder: "https://x.com/..." },
+        { key: "telegram", label: "Telegram", icon: "fa6-brands:telegram", placeholder: "https://t.me/..." },
+        { key: "discord", label: "Discord", icon: "fa6-brands:discord", placeholder: "https://discord.gg/..." },
+        { key: "steam", label: "Steam", icon: "fa6-brands:steam", placeholder: "https://steamcommunity.com/id/..." },
+        { key: "rss", label: "RSS 订阅", icon: "fa6-solid:rss", placeholder: "/rss/" },
+        { key: "web", label: "个人网站", icon: "fa6-solid:globe", placeholder: "https://..." },
+    ];
+
+    const BRAND_ICON_AUTOFIX = {
+        "fa6-solid:qq": "fa6-brands:qq",
+        "fa6-solid:github": "fa6-brands:github",
+        "fa6-solid:bilibili": "fa6-brands:bilibili",
+        "fa6-solid:weixin": "fa6-brands:weixin",
+        "fa6-solid:weibo": "fa6-brands:weibo",
+        "fa6-solid:zhihu": "fa6-brands:zhihu",
+        "fa6-solid:telegram": "fa6-brands:telegram",
+        "fa6-solid:discord": "fa6-brands:discord",
+        "fa6-solid:steam": "fa6-brands:steam",
+        "fa6-solid:x-twitter": "fa6-brands:x-twitter",
+        "fa6-solid:youtube": "fa6-brands:youtube",
+    };
+
+    const PRESET_NAV_OPTIONS = [
+        { value: "Home", label: "首页 (Home)" },
+        { value: "Archive", label: "归档 (Archive)" },
+        { value: "Projects", label: "项目展示 (Projects)" },
+        { value: "Skills", label: "技能展示 (Skills)" },
+        { value: "Timeline", label: "时间线 (Timeline)" },
+        { value: "Diary", label: "日记 (Diary)" },
+        { value: "Albums", label: "相册 (Albums)" },
+        { value: "Friends", label: "友情链接 (Friends)" },
+        { value: "About", label: "关于本站 (About)" },
+    ];
+
+    const NAV_ICON_OPTIONS = [
+        { value: "material-symbols:explore-outline-rounded", label: "🧭 探索" },
+        { value: "material-symbols:star-outline", label: "⭐ 精选" },
+        { value: "material-symbols:code", label: "💻 技术" },
+        { value: "material-symbols:bookmark-outline", label: "🔖 收藏" },
+        { value: "material-symbols:lightbulb-outline", label: "💡 灵感" },
+        { value: "fa6-solid:link", label: "🔗 链接" },
+    ];
+
     const LEFT_WIDGET_OPTIONS = [
-        { type: "directory", label: "文章目录树" },
-        { type: "categories", label: "分类列表" },
-        { type: "tags", label: "标签云" },
+        { type: "directory", label: "📁 目录导航" },
+        { type: "categories", label: "📂 文章分类" },
+        { type: "tags", label: "🏷 标签云" },
     ];
     const RIGHT_WIDGET_OPTIONS = [
-        { type: "profile", label: "个人名片" },
-        { type: "announcement", label: "站点公告" },
-        { type: "toc", label: "正文目录 (TOC)" },
-        { type: "statistics", label: "站点统计" },
+        { type: "profile", label: "👤 个人名片" },
+        { type: "announcement", label: "📢 站点公告" },
+        { type: "toc", label: "📑 正文目录" },
+        { type: "statistics", label: "📊 站点统计" },
     ];
+
+    function markDirty(val) {
+        dirty = Boolean(val);
+        setDirty("studio", dirty);
+    }
 
     function ensurePath(obj, keys, fallback) {
         let cur = obj;
@@ -59,7 +125,54 @@ window.initPageStudio = function initPageStudio(ctx) {
         return cur === undefined || cur === null ? fallback : cur;
     }
 
-    // 子标签页切换
+    // 渲染一键主题色卡
+    function renderHuePresets() {
+        const box = $("psHuePresets");
+        if (!box) return;
+        const curHue = Number(getPath(cfg, ["site", "themeColor", "hue"], 250));
+        box.innerHTML = "";
+        HUE_PRESETS.forEach((p) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = `chip-pick-btn ${Math.abs(curHue - p.hue) <= 4 ? "active" : ""}`;
+            btn.innerHTML = `<span style="display:inline-block;width:10px;height:10px;border-radius:99px;background:hsl(${p.hue},78%,60%);margin-right:4px;"></span>${p.name}`;
+            btn.addEventListener("click", () => {
+                setPath(cfg, ["site", "themeColor", "hue"], p.hue);
+                $("psHueRange").value = p.hue;
+                $("psHueNum").value = p.hue;
+                $("psHueSwatch").style.background = `hsl(${p.hue}, 78%, 62%)`;
+                markDirty(true);
+                renderHuePresets();
+                renderMockup();
+            });
+            box.appendChild(btn);
+        });
+    }
+
+    // 渲染社交平台一键添加快捷栏
+    function renderSocialQuickAdd() {
+        const box = $("psSocialQuickAdd");
+        if (!box) return;
+        box.innerHTML = "";
+        SOCIAL_PLATFORMS.forEach((p) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "chip-pick-btn";
+            btn.textContent = `+ ${p.label}`;
+            btn.addEventListener("click", () => {
+                if (!cfg) return;
+                const links = ensurePath(cfg, ["profile", "links"], []);
+                links.push({ name: p.label, icon: p.icon, url: p.key === "rss" ? "/rss/" : "" });
+                markDirty(true);
+                renderProfileLinksEditor();
+                renderMockup();
+                showToast(`已添加「${p.label}」，填入你的链接即可`);
+            });
+            box.appendChild(btn);
+        });
+    }
+    renderSocialQuickAdd();
+
     document.querySelectorAll(".sub-tab-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
             activeSubTab = btn.dataset.subtab;
@@ -69,14 +182,10 @@ window.initPageStudio = function initPageStudio(ctx) {
             document.querySelectorAll(".studio-pane").forEach((p) =>
                 p.classList.toggle("active", p.id === `studio-pane-${activeSubTab}`)
             );
-            if (activeSubTab === "collections") {
-                loadCollection(currentCollection);
-            }
             renderMockup();
         });
     });
 
-    // 预览模式切换（即时模拟 / 真实 Astro）
     document.querySelectorAll("[data-preview-mode]").forEach((btn) => {
         btn.addEventListener("click", () => {
             previewMode = btn.dataset.previewMode;
@@ -86,15 +195,11 @@ window.initPageStudio = function initPageStudio(ctx) {
             $("mockupBrowser").style.display = previewMode === "mockup" ? "block" : "none";
             $("realIframeWrap").style.display = previewMode === "real" ? "flex" : "none";
             $("realRouteBar").style.display = previewMode === "real" ? "flex" : "none";
-            if (previewMode === "real") {
-                refreshRealIframe();
-            } else {
-                renderMockup();
-            }
+            if (previewMode === "real") refreshRealIframe();
+            else renderMockup();
         });
     });
 
-    // 桌面 / 移动视口切换
     document.querySelectorAll("[data-viewport]").forEach((btn) => {
         btn.addEventListener("click", () => {
             viewportMode = btn.dataset.viewport;
@@ -125,11 +230,12 @@ window.initPageStudio = function initPageStudio(ctx) {
         }
     });
 
-    // 加载完整配置
-    async function loadPageConfig() {
+    async function loadPageConfig({ force = false } = {}) {
+        if (dirty && !force) return;
         try {
             cfg = await invoke("get_page_config");
             populateControls();
+            markDirty(false);
             renderMockup();
         } catch (err) {
             showToast(`加载页面配置失败：${err}`);
@@ -139,11 +245,12 @@ window.initPageStudio = function initPageStudio(ctx) {
     function populateControls() {
         if (!cfg) return;
 
-        // 1. 横幅与壁纸
         const hue = Number(getPath(cfg, ["site", "themeColor", "hue"], 250));
         $("psHueRange").value = hue;
         $("psHueNum").value = hue;
         $("psHueSwatch").style.background = `hsl(${hue}, 78%, 62%)`;
+        renderHuePresets();
+
         $("psDefaultTheme").value = getPath(cfg, ["site", "defaultTheme"], "dark");
         $("psWallpaperMode").value = getPath(cfg, ["site", "wallpaper", "mode"], "banner");
         $("psWallpaperPos").value = getPath(cfg, ["site", "wallpaper", "position"], "center");
@@ -161,7 +268,6 @@ window.initPageStudio = function initPageStudio(ctx) {
         renderWallpaperList("desktop");
         renderWallpaperList("mobile");
 
-        // 2. 名片与公告
         const avatar = getPath(cfg, ["profile", "avatar"], "/assets/images/avatar.jpg");
         $("psAvatarUrl").value = avatar;
         $("psAvatarPreview").src = assetUrl(avatar);
@@ -176,10 +282,10 @@ window.initPageStudio = function initPageStudio(ctx) {
         $("psAnnLinkText").value = getPath(cfg, ["announcement", "link", "text"], "");
         $("psAnnLinkUrl").value = getPath(cfg, ["announcement", "link", "url"], "");
 
-        // 3. 导航、卡片与侧边栏
         renderNavbarEditor();
         $("psCardCoverSide").value = getPath(cfg, ["post", "card", "cover", "side"], "left");
-        $("psCardCoverWidth").value = getPath(cfg, ["post", "card", "cover", "width"], "33%");
+        const cw = getPath(cfg, ["post", "card", "cover", "width"], "33%");
+        $("psCardCoverWidth").value = ["25%", "33%", "40%", "50%"].includes(cw) ? cw : "33%";
         $("psCardShowContent").checked = Boolean(getPath(cfg, ["post", "card", "cover", "showContent"], true));
         $("psCardDefaultCover").checked = Boolean(getPath(cfg, ["post", "card", "cover", "showDefaultCover"], true));
         $("psCardTitleSize").value = getPath(cfg, ["post", "card", "titleSize"], "text-2xl");
@@ -187,7 +293,6 @@ window.initPageStudio = function initPageStudio(ctx) {
         $("psLicenseName").value = getPath(cfg, ["post", "license", "name"], "CC BY-NC-SA 4.0");
         renderSidebarWidgetsEditor();
 
-        // 4. 页脚与特效挂件
         $("psFooterEnable").checked = Boolean(getPath(cfg, ["footer", "enable"], false));
         $("psFooterHtml").value = getPath(cfg, ["footer", "customHtml"], "");
         $("psFooterStartDate").value = getPath(cfg, ["footer", "siteStartDate"], "");
@@ -205,7 +310,6 @@ window.initPageStudio = function initPageStudio(ctx) {
         $("psLoadingText").value = getPath(cfg, ["loadingOverlay", "title", "content"], "LOADING");
     }
 
-    // 壁纸列表编辑器
     function renderWallpaperList(kind) {
         const list = ensurePath(cfg, ["site", "wallpaper", "src", kind], []);
         const container = $(kind === "desktop" ? "psDesktopWallpapers" : "psMobileWallpapers");
@@ -221,10 +325,12 @@ window.initPageStudio = function initPageStudio(ctx) {
             row.querySelector("input").addEventListener("input", (e) => {
                 list[idx] = e.target.value.trim();
                 row.querySelector("img").src = assetUrl(list[idx]);
+                markDirty(true);
                 renderMockup();
             });
             row.querySelector("button").addEventListener("click", () => {
                 list.splice(idx, 1);
+                markDirty(true);
                 renderWallpaperList(kind);
                 renderMockup();
             });
@@ -238,6 +344,7 @@ window.initPageStudio = function initPageStudio(ctx) {
             const res = await uploadImageFile(file, "uploads");
             const list = ensurePath(cfg, ["site", "wallpaper", "src", kind], []);
             list.push(res.url);
+            markDirty(true);
             renderWallpaperList(kind);
             renderMockup();
             showToast(`🖼 已上传并添加到${kind === "desktop" ? "桌面" : "移动"}壁纸列表`);
@@ -257,7 +364,6 @@ window.initPageStudio = function initPageStudio(ctx) {
         e.target.value = "";
     });
 
-    // 头像上传
     $("psUploadAvatarBtn").addEventListener("click", () => $("psAvatarInput").click());
     $("psAvatarInput").addEventListener("change", async (e) => {
         const file = e.target.files[0];
@@ -267,38 +373,72 @@ window.initPageStudio = function initPageStudio(ctx) {
             setPath(cfg, ["profile", "avatar"], res.url);
             $("psAvatarUrl").value = res.url;
             $("psAvatarPreview").src = assetUrl(res.url);
+            markDirty(true);
             renderMockup();
-            showToast("🖼 新头像已上传，保存后生效");
+            showToast("🖼 新头像已上传，保存或推送后生效");
         } catch (err) {
             showToast(err.message);
         }
         e.target.value = "";
     });
 
-    // 社交链接编辑器
+    // 简化后的社交链接编辑器：下拉选平台图标，彻底告别手敲 fa6-brands:...
     function renderProfileLinksEditor() {
         const links = ensurePath(cfg, ["profile", "links"], []);
         const box = $("psProfileLinks");
         box.innerHTML = "";
+        if (!links.length) {
+            box.innerHTML = `<div style="font-size:12px; color:var(--text-muted); padding:8px; text-align:center;">点击上方平台按钮即可一键添加社交图标</div>`;
+            return;
+        }
         links.forEach((item, idx) => {
+            const matched = SOCIAL_PLATFORMS.find((p) => p.icon === item.icon);
+            const selectedVal = matched ? matched.icon : "__custom__";
             const el = document.createElement("div");
             el.className = "repeater-item";
             el.innerHTML = `
                 <div class="repeater-row">
-                    <input type="text" data-k="name" value="${escapeHtml(item.name || "")}" placeholder="名称 (如 GitHub)" style="width:110px;" />
-                    <input type="text" data-k="icon" value="${escapeHtml(item.icon || "")}" placeholder="图标 (fa6-brands:github)" style="flex:1;" />
+                    <select data-role="iconSelect" style="width:136px;">
+                        ${SOCIAL_PLATFORMS.map((p) => `<option value="${p.icon}" ${selectedVal === p.icon ? "selected" : ""}>${p.label}</option>`).join("")}
+                        <option value="__custom__" ${selectedVal === "__custom__" ? "selected" : ""}>自定义图标...</option>
+                    </select>
+                    <input type="text" data-k="name" value="${escapeHtml(item.name || "")}" placeholder="显示名称" style="flex:1;" />
                     <button class="btn btn-xs btn-danger" type="button">删除</button>
                 </div>
-                <input type="text" data-k="url" value="${escapeHtml(item.url || "")}" placeholder="链接 URL" />
+                <input type="text" data-k="url" value="${escapeHtml(item.url || "")}" placeholder="${escapeHtml(matched ? matched.placeholder : "链接地址 https://...")}" />
+                <input type="text" data-k="icon" value="${escapeHtml(item.icon || "")}" placeholder="自定义 Iconify 图标名（如 fa6-brands:qq）" style="display:${selectedVal === "__custom__" ? "block" : "none"}; font-size:12px;" />
             `;
-            el.querySelectorAll("input").forEach((inp) => {
-                inp.addEventListener("input", () => {
-                    links[idx][inp.dataset.k] = inp.value;
+            const iconSelect = el.querySelector('[data-role="iconSelect"]');
+            const customIconInp = el.querySelector('input[data-k="icon"]');
+            const nameInp = el.querySelector('input[data-k="name"]');
+            const urlInp = el.querySelector('input[data-k="url"]');
+
+            iconSelect.addEventListener("change", () => {
+                if (iconSelect.value === "__custom__") {
+                    customIconInp.style.display = "block";
+                    customIconInp.focus();
+                } else {
+                    customIconInp.style.display = "none";
+                    links[idx].icon = iconSelect.value;
+                    customIconInp.value = iconSelect.value;
+                    const p = SOCIAL_PLATFORMS.find((x) => x.icon === iconSelect.value);
+                    if (p) {
+                        urlInp.placeholder = p.placeholder;
+                        if (!nameInp.value.trim() || SOCIAL_PLATFORMS.some((x) => x.label === nameInp.value.trim())) {
+                            nameInp.value = p.label;
+                            links[idx].name = p.label;
+                        }
+                    }
+                    markDirty(true);
                     renderMockup();
-                });
+                }
             });
+            nameInp.addEventListener("input", () => { links[idx].name = nameInp.value; markDirty(true); renderMockup(); });
+            urlInp.addEventListener("input", () => { links[idx].url = urlInp.value.trim(); markDirty(true); renderMockup(); });
+            customIconInp.addEventListener("input", () => { links[idx].icon = customIconInp.value.trim(); markDirty(true); });
             el.querySelector("button").addEventListener("click", () => {
                 links.splice(idx, 1);
+                markDirty(true);
                 renderProfileLinksEditor();
                 renderMockup();
             });
@@ -306,14 +446,7 @@ window.initPageStudio = function initPageStudio(ctx) {
         });
     }
 
-    $("psAddProfileLinkBtn").addEventListener("click", () => {
-        const links = ensurePath(cfg, ["profile", "links"], []);
-        links.push({ name: "新链接", icon: "fa6-solid:link", url: "https://" });
-        renderProfileLinksEditor();
-        renderMockup();
-    });
-
-    // 导航栏菜单编辑器
+    // 简化后的导航栏菜单编辑器：中文下拉 + 子菜单勾选胶囊
     function renderNavbarEditor() {
         const links = ensurePath(cfg, ["navbar", "links"], []);
         const box = $("psNavbarLinks");
@@ -325,9 +458,9 @@ window.initPageStudio = function initPageStudio(ctx) {
             if (isPreset) {
                 el.innerHTML = `
                     <div class="repeater-row">
-                        <span class="badge badge-pin">内置</span>
+                        <span class="badge badge-pin">内置页</span>
                         <select style="flex:1;">
-                            ${PRESET_NAV_PAGES.map((p) => `<option value="${p}" ${p === item ? "selected" : ""}>${p}</option>`).join("")}
+                            ${PRESET_NAV_OPTIONS.map((p) => `<option value="${p.value}" ${p.value === item ? "selected" : ""}>${p.label}</option>`).join("")}
                         </select>
                         <button class="btn btn-xs" data-act="up" type="button">↑</button>
                         <button class="btn btn-xs" data-act="down" type="button">↓</button>
@@ -336,54 +469,60 @@ window.initPageStudio = function initPageStudio(ctx) {
                 `;
                 el.querySelector("select").addEventListener("change", (e) => {
                     links[idx] = e.target.value;
+                    markDirty(true);
                     renderMockup();
                 });
             } else {
-                const childrenStr = Array.isArray(item.children)
-                    ? item.children.map((c) => (typeof c === "string" ? c : c.name || "")).join(", ")
-                    : "";
+                const curChildren = Array.isArray(item.children)
+                    ? item.children.map((c) => (typeof c === "string" ? c : c.name || ""))
+                    : [];
                 el.innerHTML = `
                     <div class="repeater-row">
-                        <span class="badge badge-draft">自定义</span>
-                        <input type="text" data-k="name" value="${escapeHtml(item.name || "")}" placeholder="菜单名" style="width:110px;" />
-                        <input type="text" data-k="url" value="${escapeHtml(item.url || "")}" placeholder="路径 /xxx/" style="flex:1;" />
+                        <span class="badge badge-draft">分组/外链</span>
+                        <input type="text" data-k="name" value="${escapeHtml(item.name || "")}" placeholder="菜单名（如 探索）" style="width:96px;" />
+                        <select data-k="icon" style="width:92px;">
+                            ${NAV_ICON_OPTIONS.map((o) => `<option value="${o.value}" ${item.icon === o.value ? "selected" : ""}>${o.label}</option>`).join("")}
+                        </select>
+                        <input type="text" data-k="url" value="${escapeHtml(item.url || "")}" placeholder="/路径/" style="flex:1;" />
                         <button class="btn btn-xs" data-act="up" type="button">↑</button>
                         <button class="btn btn-xs" data-act="down" type="button">↓</button>
                         <button class="btn btn-xs btn-danger" data-act="del" type="button">删</button>
                     </div>
-                    <input type="text" data-k="children" value="${escapeHtml(childrenStr)}" placeholder="子菜单（逗号分隔，如 Projects, Skills；留空则为普通链接）" />
+                    <div style="font-size:11.5px; color:var(--text-muted); margin-top:2px;">包含下拉子页面（勾选即成为下拉菜单，全不选则为普通跳转）：</div>
+                    <div class="chip-list" data-role="childChips"></div>
                 `;
-                el.querySelectorAll("input").forEach((inp) => {
-                    inp.addEventListener("input", () => {
-                        if (inp.dataset.k === "children") {
-                            const arr = inp.value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
-                            if (arr.length) links[idx].children = arr;
-                            else delete links[idx].children;
-                        } else {
-                            links[idx][inp.dataset.k] = inp.value;
-                        }
+                el.querySelector('input[data-k="name"]').addEventListener("input", (e) => { links[idx].name = e.target.value; markDirty(true); renderMockup(); });
+                el.querySelector('input[data-k="url"]').addEventListener("input", (e) => { links[idx].url = e.target.value.trim(); markDirty(true); renderMockup(); });
+                el.querySelector('select[data-k="icon"]').addEventListener("change", (e) => { links[idx].icon = e.target.value; markDirty(true); });
+
+                const childBox = el.querySelector('[data-role="childChips"]');
+                PRESET_NAV_OPTIONS.filter((o) => o.value !== "Home").forEach((opt) => {
+                    const checked = curChildren.includes(opt.value);
+                    const chip = document.createElement("button");
+                    chip.type = "button";
+                    chip.className = `chip-pick-btn ${checked ? "active" : ""}`;
+                    chip.textContent = opt.label.split(" ")[0];
+                    chip.addEventListener("click", () => {
+                        const arr = Array.isArray(links[idx].children) ? [...links[idx].children] : [];
+                        const i = arr.indexOf(opt.value);
+                        if (i >= 0) arr.splice(i, 1); else arr.push(opt.value);
+                        if (arr.length) links[idx].children = arr;
+                        else delete links[idx].children;
+                        markDirty(true);
+                        renderNavbarEditor();
                         renderMockup();
                     });
+                    childBox.appendChild(chip);
                 });
             }
             el.querySelector('[data-act="up"]').addEventListener("click", () => {
-                if (idx > 0) {
-                    [links[idx - 1], links[idx]] = [links[idx], links[idx - 1]];
-                    renderNavbarEditor();
-                    renderMockup();
-                }
+                if (idx > 0) { [links[idx - 1], links[idx]] = [links[idx], links[idx - 1]]; markDirty(true); renderNavbarEditor(); renderMockup(); }
             });
             el.querySelector('[data-act="down"]').addEventListener("click", () => {
-                if (idx < links.length - 1) {
-                    [links[idx + 1], links[idx]] = [links[idx], links[idx + 1]];
-                    renderNavbarEditor();
-                    renderMockup();
-                }
+                if (idx < links.length - 1) { [links[idx + 1], links[idx]] = [links[idx], links[idx + 1]]; markDirty(true); renderNavbarEditor(); renderMockup(); }
             });
             el.querySelector('[data-act="del"]').addEventListener("click", () => {
-                links.splice(idx, 1);
-                renderNavbarEditor();
-                renderMockup();
+                links.splice(idx, 1); markDirty(true); renderNavbarEditor(); renderMockup();
             });
             box.appendChild(el);
         });
@@ -392,17 +531,18 @@ window.initPageStudio = function initPageStudio(ctx) {
     $("psAddPresetNavBtn").addEventListener("click", () => {
         const links = ensurePath(cfg, ["navbar", "links"], []);
         links.push("Projects");
+        markDirty(true);
         renderNavbarEditor();
         renderMockup();
     });
     $("psAddCustomNavBtn").addEventListener("click", () => {
         const links = ensurePath(cfg, ["navbar", "links"], []);
-        links.push({ name: "新菜单", url: "/custom/", icon: "material-symbols:star-outline" });
+        links.push({ name: "更多", url: "/exhibition/", icon: "material-symbols:explore-outline-rounded" });
+        markDirty(true);
         renderNavbarEditor();
         renderMockup();
     });
 
-    // 侧边栏组件开关编辑器
     function renderSidebarWidgetsEditor() {
         const leftList = ensurePath(cfg, ["sidebar", "components", "left"], []);
         const rightList = ensurePath(cfg, ["sidebar", "components", "right"], []);
@@ -423,6 +563,7 @@ window.initPageStudio = function initPageStudio(ctx) {
                         arr.splice(idx, 1);
                     }
                     chip.classList.toggle("enabled", e.target.checked);
+                    markDirty(true);
                     renderMockup();
                 });
                 box.appendChild(chip);
@@ -432,13 +573,26 @@ window.initPageStudio = function initPageStudio(ctx) {
         renderSide("psRightWidgets", RIGHT_WIDGET_OPTIONS, rightList);
     }
 
-    // 绑定所有即时响应表单控件
+    // 页脚快捷模板
+    $("psFooterTplBtn").addEventListener("click", () => {
+        if (!cfg) return;
+        const name = getPath(cfg, ["profile", "name"], "博主");
+        const val = `由 ${name} 维护 · Stay Curious, Keep Building.`;
+        $("psFooterEnable").checked = true;
+        $("psFooterHtml").value = val;
+        setPath(cfg, ["footer", "enable"], true);
+        setPath(cfg, ["footer", "customHtml"], val);
+        markDirty(true);
+        renderMockup();
+    });
+
     function bindLive(id, eventName, handler) {
         const el = $(id);
         if (!el) return;
         el.addEventListener(eventName, () => {
             if (!cfg) return;
             handler(el);
+            markDirty(true);
             renderMockup();
         });
     }
@@ -448,12 +602,14 @@ window.initPageStudio = function initPageStudio(ctx) {
         $("psHueNum").value = v;
         $("psHueSwatch").style.background = `hsl(${v}, 78%, 62%)`;
         setPath(cfg, ["site", "themeColor", "hue"], v);
+        renderHuePresets();
     });
     bindLive("psHueNum", "input", (el) => {
         const v = Math.max(0, Math.min(360, Number(el.value) || 0));
         $("psHueRange").value = v;
         $("psHueSwatch").style.background = `hsl(${v}, 78%, 62%)`;
         setPath(cfg, ["site", "themeColor", "hue"], v);
+        renderHuePresets();
     });
     bindLive("psDefaultTheme", "change", (el) => setPath(cfg, ["site", "defaultTheme"], el.value));
     bindLive("psWallpaperMode", "change", (el) => setPath(cfg, ["site", "wallpaper", "mode"], el.value));
@@ -486,7 +642,7 @@ window.initPageStudio = function initPageStudio(ctx) {
     bindLive("psAnnLinkUrl", "input", (el) => setPath(cfg, ["announcement", "link", "url"], el.value));
 
     bindLive("psCardCoverSide", "change", (el) => setPath(cfg, ["post", "card", "cover", "side"], el.value));
-    bindLive("psCardCoverWidth", "input", (el) => setPath(cfg, ["post", "card", "cover", "width"], el.value.trim() || "33%"));
+    bindLive("psCardCoverWidth", "change", (el) => setPath(cfg, ["post", "card", "cover", "width"], el.value));
     bindLive("psCardShowContent", "change", (el) => setPath(cfg, ["post", "card", "cover", "showContent"], el.checked));
     bindLive("psCardDefaultCover", "change", (el) => setPath(cfg, ["post", "card", "cover", "showDefaultCover"], el.checked));
     bindLive("psCardTitleSize", "change", (el) => setPath(cfg, ["post", "card", "titleSize"], el.value));
@@ -509,127 +665,58 @@ window.initPageStudio = function initPageStudio(ctx) {
     bindLive("psLoadingEnable", "change", (el) => setPath(cfg, ["loadingOverlay", "enable"], el.checked));
     bindLive("psLoadingText", "input", (el) => setPath(cfg, ["loadingOverlay", "title", "content"], el.value));
 
-    // 保存页面装修配置
-    async function savePageConfig() {
-        if (!cfg) return;
-        try {
-            await invoke("save_page_config", { patch: cfg });
-            showToast("✅ 页面元素修改已保存到 twilight.config.yaml");
-            if (previewMode === "real") {
-                setTimeout(refreshRealIframe, 500);
-            }
-        } catch (err) {
-            showToast(`保存失败：${err}`);
-        }
-    }
-    $("savePageStudioBtn").addEventListener("click", savePageConfig);
-    $("reloadPageStudioBtn").addEventListener("click", loadPageConfig);
-
-    // ---------------- 子页面 JSON 内容管理（友链/项目/技能/时间线/日记） ----------------
-    const COLLECTION_TEMPLATES = {
-        friends: { title: "新友链", imgurl: "https://avatars.githubusercontent.com/u/1?v=4", desc: "一句话简介", siteurl: "https://", tags: ["Blog"] },
-        projects: { title: "新项目", description: "项目简介", image: "", category: "website", techStack: ["Astro", "TypeScript"], status: "completed", liveDemo: "", sourceCode: "", startDate: "2026-01-01", endDate: "", featured: true, tags: ["Personal Project"] },
-        skills: { name: "Rust", description: "高性能系统编程语言", icon: "logos:rust", category: "backend", level: "intermediate", experience: { years: 1, months: 0 }, projects: [], color: "#DEA584" },
-        timeline: { title: "新的里程碑", description: "阶段性记录", type: "project", startDate: "2026-01-01", endDate: "", skills: [], achievements: [], links: [], icon: "material-symbols:code", color: "#7C3AED", featured: true },
-        diary: { title: "今日随笔", content: "记录此刻的想法...", date: new Date().toISOString(), images: [] },
-    };
-
-    async function loadCollection(name) {
-        currentCollection = name;
-        try {
-            collectionItems = await invoke("list_content_collection", { collection: name });
-            renderCollectionList();
-            if (collectionItems.length > 0) {
-                selectCollectionItem(collectionItems[0]);
-            } else {
-                startNewCollectionItem();
-            }
-            renderMockup();
-        } catch (err) {
-            showToast(`加载集合失败：${err}`);
-        }
-    }
-
-    function renderCollectionList() {
-        const box = $("psCollectionList");
-        box.innerHTML = "";
-        if (!collectionItems.length) {
-            box.innerHTML = `<div style="padding:10px; text-align:center; color:var(--text-muted); font-size:12px;">暂无条目，点击上方“+ 新建条目”添加</div>`;
-            return;
-        }
-        collectionItems.forEach((item) => {
-            const label = item.data.title || item.data.name || item.id;
-            const row = document.createElement("div");
-            row.className = `collection-row ${item.id === activeItemId ? "active" : ""}`;
-            row.innerHTML = `<span>${escapeHtml(label)}</span><span style="font-size:11px; color:var(--text-muted);">${escapeHtml(item.id)}</span>`;
-            row.addEventListener("click", () => selectCollectionItem(item));
-            box.appendChild(row);
-        });
-    }
-
-    function selectCollectionItem(item) {
-        activeItemId = item.id;
-        $("psColItemId").value = item.id;
-        $("psColItemJson").value = JSON.stringify(item.data, null, 2);
-        $("psDelColItemBtn").style.display = "inline-flex";
-        renderCollectionList();
-    }
-
-    function startNewCollectionItem() {
-        activeItemId = null;
-        const tpl = COLLECTION_TEMPLATES[currentCollection] || {};
-        $("psColItemId").value = `${currentCollection}-${Date.now().toString().slice(-4)}.json`;
-        $("psColItemJson").value = JSON.stringify(tpl, null, 2);
-        $("psDelColItemBtn").style.display = "none";
-        renderCollectionList();
-    }
-
-    $("psCollectionSelect").addEventListener("change", (e) => loadCollection(e.target.value));
-    $("psNewColItemBtn").addEventListener("click", startNewCollectionItem);
-    $("psColItemJson").addEventListener("input", () => {
-        // 实时在右侧预览草稿改动
-        renderMockup();
-    });
-
-    $("psSaveColItemBtn").addEventListener("click", async () => {
-        const id = $("psColItemId").value.trim();
-        if (!id) return showToast("请填写条目文件名");
-        let parsed;
-        try {
-            parsed = JSON.parse($("psColItemJson").value);
-        } catch (err) {
-            return showToast(`JSON 格式有误：${err.message}`);
-        }
-        try {
-            const savedId = await invoke("save_content_item", {
-                collection: currentCollection,
-                id,
-                originalId: activeItemId,
-                data: parsed,
+    function sanitizeIconsBeforeSave() {
+        const links = getPath(cfg, ["profile", "links"], []);
+        if (Array.isArray(links)) {
+            links.forEach((l) => {
+                if (l && typeof l.icon === "string" && BRAND_ICON_AUTOFIX[l.icon]) {
+                    l.icon = BRAND_ICON_AUTOFIX[l.icon];
+                }
             });
-            activeItemId = savedId;
-            showToast(`✅ 已保存到 src/content/${currentCollection}/${savedId}`);
-            await loadCollection(currentCollection);
-            if (previewMode === "real") setTimeout(refreshRealIframe, 500);
-        } catch (err) {
-            showToast(`保存失败：${err}`);
         }
-    });
+    }
 
-    $("psDelColItemBtn").addEventListener("click", async () => {
-        if (!activeItemId) return;
-        if (!confirm(`确定删除 ${currentCollection}/${activeItemId} 吗？`)) return;
+    function buildScopedPatch() {
+        sanitizeIconsBeforeSave();
+        return {
+            site: {
+                themeColor: getPath(cfg, ["site", "themeColor"], {}),
+                defaultTheme: getPath(cfg, ["site", "defaultTheme"], "dark"),
+                wallpaper: getPath(cfg, ["site", "wallpaper"], {}),
+                loadingOverlay: getPath(cfg, ["site", "loadingOverlay"], {}),
+            },
+            navbar: getPath(cfg, ["navbar"], {}),
+            sidebar: getPath(cfg, ["sidebar"], {}),
+            profile: getPath(cfg, ["profile"], {}),
+            announcement: getPath(cfg, ["announcement"], {}),
+            post: {
+                card: getPath(cfg, ["post", "card"], {}),
+                license: getPath(cfg, ["post", "license"], {}),
+            },
+            footer: getPath(cfg, ["footer"], {}),
+            particle: getPath(cfg, ["particle"], {}),
+            musicPlayer: getPath(cfg, ["musicPlayer"], {}),
+            pio: getPath(cfg, ["pio"], {}),
+        };
+    }
+
+    async function savePageConfig({ silent = false } = {}) {
+        if (!cfg) return true;
         try {
-            await invoke("delete_content_item", { collection: currentCollection, id: activeItemId });
-            showToast("🗑 条目已删除");
-            activeItemId = null;
-            await loadCollection(currentCollection);
+            await invoke("save_page_config", { patch: buildScopedPatch() });
+            markDirty(false);
+            if (!silent) showToast("✅ 页面装修修改已保存");
+            if (onConfigSaved) await onConfigSaved("studio");
+            if (previewMode === "real") setTimeout(refreshRealIframe, 500);
+            return true;
         } catch (err) {
-            showToast(`删除失败：${err}`);
+            showToast(`保存页面装修失败：${err}`);
+            return false;
         }
-    });
+    }
+    $("savePageStudioBtn").addEventListener("click", () => savePageConfig({ silent: false }));
+    $("reloadPageStudioBtn").addEventListener("click", () => loadPageConfig({ force: true }));
 
-    // ---------------- 右侧⚡即时可视化模拟预览 ----------------
     function renderMockup() {
         if (!cfg || previewMode !== "mockup") return;
         const canvas = $("mockupCanvas");
@@ -648,8 +735,9 @@ window.initPageStudio = function initPageStudio(ctx) {
         const fsBlur = Number(getPath(cfg, ["site", "wallpaper", "fullscreen", "blur"], 1));
 
         const navLinks = getPath(cfg, ["navbar", "links"], []);
+        const navLabelMap = Object.fromEntries(PRESET_NAV_OPTIONS.map((o) => [o.value, o.label.split(" ")[0]]));
         const navHtml = navLinks.map((item) => {
-            const label = typeof item === "string" ? item : (item.name || "菜单");
+            const label = typeof item === "string" ? (navLabelMap[item] || item) : (item.name || "菜单");
             return `<span class="mock-nav-link" style="background:${accentSoft}; color:${accent};">${escapeHtml(label)}</span>`;
         }).join("");
 
@@ -674,105 +762,68 @@ window.initPageStudio = function initPageStudio(ctx) {
                </div>`
             : "";
 
-        // 如果当前在「子页面内容」子标签，则中间展示对应的子页面卡片实时预览！
-        let mainBodyHtml = "";
-        if (activeSubTab === "collections") {
-            let previewItems = collectionItems.map((it) => it.data);
-            try {
-                const draft = JSON.parse($("psColItemJson").value);
-                if (activeItemId) {
-                    previewItems = collectionItems.map((it) => (it.id === activeItemId ? draft : it.data));
-                } else {
-                    previewItems = [draft, ...previewItems];
-                }
-            } catch {}
+        const leftWidgets = getPath(cfg, ["sidebar", "components", "left"], []);
+        const rightWidgets = getPath(cfg, ["sidebar", "components", "right"], []);
+        const coverSide = getPath(cfg, ["post", "card", "cover", "side"], "left");
+        const coverWidth = getPath(cfg, ["post", "card", "cover", "width"], "33%");
+        const showContent = Boolean(getPath(cfg, ["post", "card", "cover", "showContent"], true));
+        const titleSizeMap = { "text-xl": "15px", "text-2xl": "17px", "text-3xl": "20px" };
+        const titlePx = titleSizeMap[getPath(cfg, ["post", "card", "titleSize"], "text-2xl")] || "17px";
 
-            const colLabelMap = { friends: "友情链接", projects: "项目展示", skills: "技能栈", timeline: "时间线", diary: "生活日记" };
-            const cardsHtml = previewItems.map((d) => {
-                const title = d.title || d.name || "未命名";
-                const desc = d.desc || d.description || d.content || "";
-                const badgeColor = d.color || accent;
-                return `<div class="mock-card" style="border-left: 3px solid ${escapeHtml(badgeColor)};">
-                    <div style="font-weight:700; font-size:13.5px; margin-bottom:4px; color:${escapeHtml(badgeColor)};">${escapeHtml(title)}</div>
-                    <div style="font-size:12px; opacity:0.82; line-height:1.5;">${escapeHtml(desc)}</div>
-                </div>`;
-            }).join("");
-
-            mainBodyHtml = `<div style="padding:16px;">
-                <div style="font-weight:800; font-size:16px; margin-bottom:12px; color:${accent};">📌 ${colLabelMap[currentCollection] || currentCollection} 实时预览（共 ${previewItems.length} 项）</div>
-                <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px;">${cardsHtml || '<div class="mock-card">暂无条目</div>'}</div>
+        const leftHtml = leftWidgets.map((w) => {
+            const titles = { directory: "📁 目录", categories: "📂 分类", tags: "🏷 标签" };
+            return `<div class="mock-card" style="margin-bottom:10px;">
+                <div style="font-weight:700; font-size:12px; margin-bottom:6px; color:${accent};">${titles[w.type] || w.type}</div>
+                <div style="font-size:11.5px; opacity:0.75; line-height:1.7;">技能展示 / 文章 / 日记<br/>时间线 / 相册 / 项目</div>
             </div>`;
-        } else {
-            // 首页三栏实时预览
-            const leftWidgets = getPath(cfg, ["sidebar", "components", "left"], []);
-            const rightWidgets = getPath(cfg, ["sidebar", "components", "right"], []);
-            const coverSide = getPath(cfg, ["post", "card", "cover", "side"], "left");
-            const coverWidth = getPath(cfg, ["post", "card", "cover", "width"], "33%");
-            const showContent = Boolean(getPath(cfg, ["post", "card", "cover", "showContent"], true));
-            const titleSizeMap = { "text-xl": "15px", "text-2xl": "17px", "text-3xl": "20px" };
-            const titlePx = titleSizeMap[getPath(cfg, ["post", "card", "titleSize"], "text-2xl")] || "17px";
+        }).join("");
 
-            const leftHtml = leftWidgets.map((w) => {
-                const titles = { directory: "📁 文章目录", categories: "📂 分类", tags: "🏷 标签" };
-                return `<div class="mock-card" style="margin-bottom:10px;">
-                    <div style="font-weight:700; font-size:12px; margin-bottom:6px; color:${accent};">${titles[w.type] || w.type}</div>
-                    <div style="font-size:11.5px; opacity:0.75; line-height:1.7;">示例条目 A<br/>示例条目 B</div>
-                </div>`;
-            }).join("");
-
-            const postsHtml = [
-                { title: "Hello Twilight · 博客文章卡片预览", desc: "支持实时调整封面方向、宽度、标题字号与主题色相。", date: "2026-12-16" },
-                { title: "第二篇示例文章", desc: "所见即所得，点击右上角保存即可写入 twilight.config.yaml。", date: "2026-12-14" },
-            ].map((p) => `
-                <div class="mock-post-card ${coverSide === "right" ? "cover-right" : ""}">
-                    <div class="mock-post-cover" style="width:${escapeHtml(coverWidth)}; background-image:${firstWp ? `url('${escapeHtml(firstWp)}')` : `linear-gradient(135deg, ${accent}, #38bdf8)`};"></div>
-                    <div class="mock-post-body">
-                        <div style="font-weight:700; font-size:${titlePx}; margin-bottom:5px;">${escapeHtml(p.title)}</div>
-                        <div style="font-size:11px; opacity:0.65; margin-bottom:6px;">📅 ${p.date} · 随笔</div>
-                        ${showContent ? `<div style="font-size:12px; opacity:0.82; line-height:1.5;">${escapeHtml(p.desc)}</div>` : ""}
-                    </div>
+        const postsHtml = [
+            { title: "Hello Twilight · 博客文章卡片预览", desc: "支持实时调整封面方向、宽度、标题字号与主题色相。", date: "2026-12-16" },
+            { title: "第二篇示例文章", desc: "所见即所得，点击保存或一键推送自动落盘生效。", date: "2026-12-14" },
+        ].map((p) => `
+            <div class="mock-post-card ${coverSide === "right" ? "cover-right" : ""}">
+                <div class="mock-post-cover" style="width:${escapeHtml(coverWidth)}; background-image:${firstWp ? `url('${escapeHtml(firstWp)}')` : `linear-gradient(135deg, ${accent}, #38bdf8)`};"></div>
+                <div class="mock-post-body">
+                    <div style="font-weight:700; font-size:${titlePx}; margin-bottom:5px;">${escapeHtml(p.title)}</div>
+                    <div style="font-size:11px; opacity:0.65; margin-bottom:6px;">📅 ${p.date} · 随笔</div>
+                    ${showContent ? `<div style="font-size:12px; opacity:0.82; line-height:1.5;">${escapeHtml(p.desc)}</div>` : ""}
                 </div>
-            `).join("");
+            </div>
+        `).join("");
 
-            const avatar = assetUrl(getPath(cfg, ["profile", "avatar"], "/assets/images/avatar.jpg"));
-            const pName = getPath(cfg, ["profile", "name"], "Author");
-            const pBio = getPath(cfg, ["profile", "bio"], "");
-            const pLinks = getPath(cfg, ["profile", "links"], []);
-            const annTitle = getPath(cfg, ["announcement", "title"], "公告");
-            const annContent = getPath(cfg, ["announcement", "content"], "");
-            const annLinkOn = Boolean(getPath(cfg, ["announcement", "link", "enable"], false));
-            const annLinkText = getPath(cfg, ["announcement", "link", "text"], "了解更多");
+        const avatar = assetUrl(getPath(cfg, ["profile", "avatar"], "/assets/images/avatar.jpg"));
+        const pName = getPath(cfg, ["profile", "name"], "Author");
+        const pBio = getPath(cfg, ["profile", "bio"], "");
+        const pLinks = getPath(cfg, ["profile", "links"], []);
+        const annTitle = getPath(cfg, ["announcement", "title"], "公告");
+        const annContent = getPath(cfg, ["announcement", "content"], "");
+        const annLinkOn = Boolean(getPath(cfg, ["announcement", "link", "enable"], false));
+        const annLinkText = getPath(cfg, ["announcement", "link", "text"], "了解更多");
 
-            const rightHtml = rightWidgets.map((w) => {
-                if (w.type === "profile") {
-                    return `<div class="mock-card" style="margin-bottom:10px; text-align:center;">
-                        <img class="mock-profile-avatar" src="${escapeHtml(avatar)}" onerror="this.style.opacity=0.25" />
-                        <div style="font-weight:700; font-size:14px;">${escapeHtml(pName)}</div>
-                        <div style="font-size:11.5px; opacity:0.78; margin:5px 0 8px;">${escapeHtml(pBio)}</div>
-                        <div style="display:flex; justify-content:center; gap:5px; flex-wrap:wrap;">
-                            ${pLinks.map((l) => `<span style="font-size:11px; padding:2px 7px; border-radius:6px; background:${accentSoft}; color:${accent};">${escapeHtml(l.name || "Link")}</span>`).join("")}
-                        </div>
-                    </div>`;
-                }
-                if (w.type === "announcement") {
-                    return `<div class="mock-card" style="margin-bottom:10px;">
-                        <div style="font-weight:700; font-size:12.5px; color:${accent}; margin-bottom:5px;">📢 ${escapeHtml(annTitle)}</div>
-                        <div style="font-size:12px; opacity:0.85; line-height:1.5;">${escapeHtml(annContent)}</div>
-                        ${annLinkOn ? `<div style="margin-top:7px; font-size:11.5px; color:${accent}; font-weight:600;">→ ${escapeHtml(annLinkText)}</div>` : ""}
-                    </div>`;
-                }
-                const names = { toc: "📑 正文目录", statistics: "📊 站点统计" };
-                return `<div class="mock-card" style="margin-bottom:10px;">
-                    <div style="font-weight:700; font-size:12px; color:${accent};">${names[w.type] || w.type}</div>
+        const rightHtml = rightWidgets.map((w) => {
+            if (w.type === "profile") {
+                return `<div class="mock-card" style="margin-bottom:10px; text-align:center;">
+                    <img class="mock-profile-avatar" src="${escapeHtml(avatar)}" onerror="this.style.opacity=0.25" />
+                    <div style="font-weight:700; font-size:14px;">${escapeHtml(pName)}</div>
+                    <div style="font-size:11.5px; opacity:0.78; margin:5px 0 8px;">${escapeHtml(pBio)}</div>
+                    <div style="display:flex; justify-content:center; gap:5px; flex-wrap:wrap;">
+                        ${pLinks.map((l) => `<span style="font-size:11px; padding:2px 7px; border-radius:6px; background:${accentSoft}; color:${accent};">${escapeHtml(l.name || "Link")}</span>`).join("")}
+                    </div>
                 </div>`;
-            }).join("");
-
-            mainBodyHtml = `<div class="mock-grid">
-                <div>${leftHtml || '<div class="mock-card" style="opacity:0.5;">左侧无组件</div>'}</div>
-                <div>${postsHtml}</div>
-                <div>${rightHtml || '<div class="mock-card" style="opacity:0.5;">右侧无组件</div>'}</div>
+            }
+            if (w.type === "announcement") {
+                return `<div class="mock-card" style="margin-bottom:10px;">
+                    <div style="font-weight:700; font-size:12.5px; color:${accent}; margin-bottom:5px;">📢 ${escapeHtml(annTitle)}</div>
+                    <div style="font-size:12px; opacity:0.85; line-height:1.5;">${escapeHtml(annContent)}</div>
+                    ${annLinkOn ? `<div style="margin-top:7px; font-size:11.5px; color:${accent}; font-weight:600;">→ ${escapeHtml(annLinkText)}</div>` : ""}
+                </div>`;
+            }
+            const names = { toc: "📑 正文目录", statistics: "📊 站点统计" };
+            return `<div class="mock-card" style="margin-bottom:10px;">
+                <div style="font-weight:700; font-size:12px; color:${accent};">${names[w.type] || w.type}</div>
             </div>`;
-        }
+        }).join("");
 
         const floatingPills = [];
         if (getPath(cfg, ["musicPlayer", "enable"], false)) {
@@ -803,7 +854,11 @@ window.initPageStudio = function initPageStudio(ctx) {
                     <div class="mock-nav-links">${navHtml}</div>
                 </div>
                 ${heroHtml}
-                ${mainBodyHtml}
+                <div class="mock-grid">
+                    <div>${leftHtml || '<div class="mock-card" style="opacity:0.5;">左侧无组件</div>'}</div>
+                    <div>${postsHtml}</div>
+                    <div>${rightHtml || '<div class="mock-card" style="opacity:0.5;">右侧无组件</div>'}</div>
+                </div>
                 ${floatingPills.length ? `<div class="mock-floating-row">${floatingPills.join("")}</div>` : ""}
                 <div class="mock-footer">
                     <div>© ${escapeHtml(getPath(cfg, ["profile", "name"], "Author"))} ${startDate ? `· 运行自 ${escapeHtml(startDate)}` : ""}</div>
@@ -817,5 +872,6 @@ window.initPageStudio = function initPageStudio(ctx) {
         loadPageConfig,
         savePageConfig,
         renderMockup,
+        isDirty: () => dirty,
     };
 };

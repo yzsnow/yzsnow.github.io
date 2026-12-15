@@ -457,13 +457,16 @@ fn walk_json_collection(dir: &Path, base_rel: &str, out: &mut Vec<ContentItem>) 
     }
 }
 
-fn validate_collection(name: &str) -> Result<&'static str, String> {
+fn validate_collection(name: &str) -> Result<(&'static str, bool), String> {
+    // 返回 (目录名, 是否支持子目录)
+    // skills / timeline / friends 在 Astro 中是 *.json 单层 glob，必须保存在根目录避免漏加载
     match name {
-        "friends" => Ok("friends"),
-        "projects" => Ok("projects"),
-        "skills" => Ok("skills"),
-        "timeline" => Ok("timeline"),
-        "diary" => Ok("diary"),
+        "albums" => Ok(("albums", true)),
+        "diary" => Ok(("diary", true)),
+        "projects" => Ok(("projects", true)),
+        "skills" => Ok(("skills", false)),
+        "timeline" => Ok(("timeline", false)),
+        "friends" => Ok(("friends", false)),
         _ => Err(format!("不支持的内容集合: {name}")),
     }
 }
@@ -1111,10 +1114,14 @@ fn save_settings(settings: SiteSettings, state: State<'_, AppState>) -> Result<(
     let dumped = serde_yaml::to_string(&cfg).map_err(|e| format!("序列化 YAML 失败: {e}"))?;
     fs::write(&cfg_path, dumped).map_err(|e| format!("写入配置失败: {e}"))?;
 
-    let about_path = root.join("src").join("content").join("about.md");
-    fs::write(&about_path, settings.about_markdown)
-        .map_err(|e| format!("写入关于页失败: {e}"))?;
+    Ok(())
+}
 
+#[tauri::command]
+fn save_about(markdown: String, state: State<'_, AppState>) -> Result<(), String> {
+    let root = state.workspace.lock().unwrap().clone();
+    let about_path = root.join("src").join("content").join("about.md");
+    fs::write(&about_path, markdown).map_err(|e| format!("写入关于页失败: {e}"))?;
     Ok(())
 }
 
@@ -1142,13 +1149,13 @@ fn save_page_config(patch: JsonValue, state: State<'_, AppState>) -> Result<(), 
     Ok(())
 }
 
-// 子页面 JSON 数据集合（friends / projects / skills / timeline / diary）
+// 子页面 JSON 数据集合（albums / diary / projects / skills / timeline / friends）
 #[tauri::command]
 fn list_content_collection(
     collection: String,
     state: State<'_, AppState>,
 ) -> Result<Vec<ContentItem>, String> {
-    let col = validate_collection(&collection)?;
+    let (col, _) = validate_collection(&collection)?;
     let root = state.workspace.lock().unwrap().clone();
     let dir = root.join("src").join("content").join(col);
     let mut items = Vec::new();
@@ -1165,8 +1172,12 @@ fn save_content_item(
     data: JsonValue,
     state: State<'_, AppState>,
 ) -> Result<String, String> {
-    let col = validate_collection(&collection)?;
-    let clean_id = sanitize_json_id(&id);
+    let (col, allow_nested) = validate_collection(&collection)?;
+    let mut clean_id = sanitize_json_id(&id);
+    if !allow_nested {
+        // 单层 glob 集合（skills/timeline/friends）强制扁平文件名，确保 Astro 必然加载
+        clean_id = clean_id.replace('/', "-");
+    }
     if clean_id.is_empty() {
         return Err("请填写有效的文件标识名".into());
     }
@@ -1200,7 +1211,7 @@ fn delete_content_item(
     id: String,
     state: State<'_, AppState>,
 ) -> Result<(), String> {
-    let col = validate_collection(&collection)?;
+    let (col, _) = validate_collection(&collection)?;
     let clean_id = sanitize_json_id(&id);
     if clean_id.is_empty() {
         return Err("缺少条目 ID".into());
@@ -1320,7 +1331,7 @@ async fn publish_blog(
             } else {
                 c_err.trim().to_string()
             };
-            logs.push(format!("▶ git commit: {summary}"));
+            logs.push(format!("▶ git commit:\n{summary}"));
             if !c_ok {
                 return PublishResult {
                     ok: false,
@@ -1332,6 +1343,10 @@ async fn publish_blog(
                     },
                     logs: logs.join("\n"),
                 };
+            }
+            let (_, _, stat_out, _) = run_exec(&root, "git", &["show", "--stat", "--oneline", "-1"]);
+            if !stat_out.trim().is_empty() {
+                logs.push(format!("📦 本次已提交文件清单：\n{}", stat_out.trim()));
             }
         } else {
             logs.push("ℹ 工作区无新增变更，将直接推送现有提交".into());
@@ -1451,6 +1466,26 @@ fn open_external(target: String) -> Result<(), String> {
     Ok(())
 }
 
+fn percent_decode_path(input: &str) -> String {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            if let Ok(hex_str) = std::str::from_utf8(&bytes[i + 1..i + 3]) {
+                if let Ok(val) = u8::from_str_radix(hex_str, 16) {
+                    out.push(val);
+                    i += 3;
+                    continue;
+                }
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).to_string()
+}
+
 fn mime_for_path(path: &Path) -> &'static str {
     match path
         .extension()
@@ -1479,13 +1514,20 @@ pub fn run() {
             dev_server: Mutex::new(None),
         })
         .register_uri_scheme_protocol("twilight", |ctx, req| {
-            let uri_path = req.uri().path().trim_start_matches('/');
+            let raw_path = req.uri().path().trim_start_matches('/');
+            let decoded = percent_decode_path(raw_path);
             let app_handle = ctx.app_handle();
             let state = app_handle.state::<AppState>();
             let root = state.workspace.lock().unwrap().clone();
-            let public_dir = root.join("public");
 
-            if let Ok(file_path) = safe_join_inside(&public_dir, uri_path) {
+            // 支持 public/... 与 __content__/...（用于预览相册/日记/项目目录里的相对本地图片）
+            let resolved = if let Some(rel_content) = decoded.strip_prefix("__content__/") {
+                safe_join_inside(&root.join("src").join("content"), rel_content)
+            } else {
+                safe_join_inside(&root.join("public"), &decoded)
+            };
+
+            if let Ok(file_path) = resolved {
                 if file_path.is_file() {
                     if let Ok(bytes) = fs::read(&file_path) {
                         return tauri::http::Response::builder()
@@ -1514,6 +1556,7 @@ pub fn run() {
             upload_image,
             get_settings,
             save_settings,
+            save_about,
             get_page_config,
             save_page_config,
             list_content_collection,

@@ -162,6 +162,17 @@ header {
     color: #fff;
     box-shadow: 0 4px 14px rgba(85, 104, 254, 0.35);
 }
+.tab-btn.has-dirty::after {
+    content: "";
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--warning);
+    margin-left: 6px;
+    vertical-align: middle;
+    box-shadow: 0 0 8px var(--warning);
+}
 .header-actions {
     display: flex;
     align-items: center;
@@ -782,6 +793,43 @@ span.md-block-anchor {
     background: var(--primary-soft);
     color: var(--text-strong);
 }
+.chip-pick-btn {
+    border: 1px solid var(--border);
+    background: var(--input-bg);
+    color: var(--text);
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.14s ease;
+    display: inline-flex;
+    align-items: center;
+}
+.chip-pick-btn:hover {
+    border-color: var(--primary);
+    background: var(--surface-hover);
+    color: var(--text-strong);
+}
+.chip-pick-btn.active {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 600;
+}
+.color-dot-btn {
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+}
+.color-dot-btn:hover { transform: scale(1.12); }
+.color-dot-btn.active {
+    border-color: var(--text-strong);
+    box-shadow: 0 0 0 2px var(--primary-soft);
+}
 
 /* 右侧实时预览舞台 */
 .studio-preview-panel {
@@ -1091,6 +1139,131 @@ span.md-block-anchor {
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 99px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+/* ---------------- 目录内容中心（相册/日记/项目/技能/时间线/友链） ---------------- */
+.cc-layout {
+    display: grid;
+    grid-template-columns: 168px 270px 1fr 340px;
+    gap: 12px;
+    height: calc(100vh - 120px);
+    min-height: 600px;
+}
+.cc-rail {
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.cc-type-btn {
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text);
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.cc-type-btn:hover { background: var(--surface-hover); color: var(--text-strong); }
+.cc-type-btn.active {
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+.cc-editor-panel {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    overflow-y: auto;
+}
+.cc-preview-panel {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    height: 100%;
+    overflow-y: auto;
+}
+.cc-preview-card {
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.35);
+}
+.cc-preview-hero {
+    width: 100%;
+    height: 165px;
+    object-fit: cover;
+    display: block;
+}
+.cc-preview-hero-placeholder {
+    width: 100%;
+    height: 120px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--surface-soft);
+    color: var(--text-muted);
+    font-size: 12.5px;
+}
+details.cc-raw-details {
+    margin-top: 6px;
+    border-top: 1px solid var(--border-subtle);
+    padding-top: 8px;
+}
+details.cc-raw-details summary {
+    cursor: pointer;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+}
+
+/* 推送前未保存状态提醒条 */
+.dirty-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 11px 16px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    font-weight: 500;
+}
+.dirty-banner.ok {
+    background: var(--success-soft);
+    border: 1px solid rgba(52, 211, 153, 0.35);
+    color: var(--success-text);
+}
+.dirty-banner.warn {
+    background: rgba(245, 158, 11, 0.15);
+    border: 1px solid rgba(245, 158, 11, 0.45);
+    color: var(--warning);
+}
+
+input[type="datetime-local"] {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--border);
+    color: var(--text-strong);
+    border-radius: 8px;
+    padding: 7px 10px;
+    font-size: 13px;
+    outline: none;
+    font-family: inherit;
+}
+
+@media (max-width: 1220px) {
+    .cc-layout { grid-template-columns: 1fr; height: auto; }
+}
 
 @media (max-width: 1120px) {
     .posts-layout, .studio-layout { grid-template-columns: 1fr; height: auto; }
