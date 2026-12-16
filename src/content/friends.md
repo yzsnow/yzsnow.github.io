@@ -1,20 +1,21 @@
 ---
-title: Friends
+title: 友链
+description: 志同道合的朋友们与优质站点推荐。
 ---
 
-## How to Apply
+## 申请友链
 
-Please send your website information to: xxx@xxx.com
+请将你的站点信息发送至邮箱：[yunzeshan@qq.com](mailto:yunzeshan@qq.com)
 
-Email Subject:
+邮件主题：
 ```
-Request to Add Friend
+申请添加友链
 ```
 
-Email Content (Template):
+邮件内容（模板）：
 ```
-Site Name: [Your Site Name]
-Site Desc: [Your Site Description]
-Site Link: [Your Site Link]
-Avatar Link: [Your Avatar Link]
+站点名称：[你的站点名称]
+站点简介：[你的站点描述]
+站点链接：[你的站点链接]
+头像链接：[你的头像链接]
 ```

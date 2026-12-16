@@ -1,0 +1,13 @@
+{
+  "category": "frontend",
+  "color": "#a855f7",
+  "description": "FPGA开发",
+  "experience": {
+    "months": 5,
+    "years": 0
+  },
+  "icon": "vscode-icons:file-type-verilog",
+  "level": "intermediate",
+  "name": "Verilog",
+  "projects": []
+}

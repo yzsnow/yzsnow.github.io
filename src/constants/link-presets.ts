@@ -56,7 +56,7 @@ export const LinkPresets: { [key in LinkPreset]: NavbarLink } = {
         name: i18n(I18nKey.friends),
         url: "/friends/",
         icon: "material-symbols:group",
-        description: "A curated list of friend sites.",
+        description: "志同道合的朋友们与优质站点推荐。",
     },
     [LinkPreset.About]: {
         name: i18n(I18nKey.about),
