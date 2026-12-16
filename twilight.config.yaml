@@ -194,7 +194,13 @@ site:
   bangumi:
     userId: your-bangumi-id
   defaultTheme: dark
-  favicon: []
+  favicon:
+  - sizes: 32x32
+    src: /favicon/favicon-32x32.png
+  - sizes: 96x96
+    src: /favicon/favicon-96x96.png
+  - sizes: 192x192
+    src: /favicon/favicon-192x192.png
   font:
     NotoSansSC:
       family: Noto Sans SC
