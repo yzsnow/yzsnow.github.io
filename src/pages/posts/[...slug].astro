@@ -13,6 +13,7 @@ import { SUPPORTED_LANGUAGES, langToTranslateMap } from "@i18n/language";
 import { i18n, getTranslation } from "@i18n/translation";
 import I18nKey from "@i18n/i18nKey";
 import License from "@components/post/license.astro";
+import PostInteraction from "@components/post/postInteraction.astro";
 import Markdown from "@components/common/markdown.astro";
 import ImageWrapper from "@components/common/imageWrapper.astro";
 import PasswordProtection from "@components/common/passwordProtection.astro";
@@ -60,6 +61,8 @@ export async function getStaticPaths() {
 
 const { entry } = Astro.props;
 const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+const postSlugKey = removeFileExtension(entry.id);
+const enableInteraction = postConfig.interaction?.enable ?? true;
 
 // 处理加密逻辑
 let isEncrypted = !!(entry.data.encrypted && entry.data.password);
@@ -128,14 +131,15 @@ const jsonLd = {
     >
         <div
             id="post-container"
+            data-post-detail-stats={enableInteraction ? postSlugKey : undefined}
             class:list={[
                 "card-base z-10 px-6 md:px-9 pt-6 pb-4 relative w-full ",
                 {},
             ]}
         >
-            <!-- word count and reading time -->
+            <!-- word count, reading time, views and likes -->
             <div
-                class="flex flex-row text-black/30 dark:text-white/30 gap-5 mb-3 transition onload-animation-up"
+                class="flex flex-row flex-wrap text-black/30 dark:text-white/30 gap-x-5 gap-y-2 mb-3 transition onload-animation-up"
             >
                 <div class="flex flex-row items-center">
                     <div
@@ -168,6 +172,52 @@ const jsonLd = {
                         }
                     </div>
                 </div>
+                {
+                    enableInteraction && (
+                        <>
+                            <div class="flex flex-row items-center">
+                                <div
+                                    class="transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
+                                    aria-hidden="true"
+                                >
+                                    <Icon name="material-symbols:visibility-outline-rounded" />
+                                </div>
+                                <div class="text-sm tabular-nums">
+                                    <span data-post-views-slug={postSlugKey}>--</span>
+                                    {" " + i18n(I18nKey.pageViews)}
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                class="post-top-like-btn"
+                                data-post-like-btn
+                                data-post-slug={postSlugKey}
+                                data-label-like={i18n(I18nKey.postLikeAction)}
+                                data-label-liked={i18n(I18nKey.postLikedAction)}
+                                aria-pressed="false"
+                            >
+                                <span
+                                    class="top-like-badge transition h-6 w-6 rounded-md bg-black/5 dark:bg-white/10 text-black/50 dark:text-white/50 flex items-center justify-center mr-2"
+                                    aria-hidden="true"
+                                >
+                                    <Icon
+                                        name="material-symbols:favorite-outline-rounded"
+                                        class="top-like-icon-outline"
+                                    />
+                                    <Icon
+                                        name="material-symbols:favorite-rounded"
+                                        class="top-like-icon-filled"
+                                    />
+                                </span>
+                                <span class="text-sm tabular-nums">
+                                    <span data-post-likes-slug={postSlugKey}>--</span>
+                                    {" "}
+                                    <span data-post-like-label>{i18n(I18nKey.postLikeAction)}</span>
+                                </span>
+                            </button>
+                        </>
+                    )
+                }
             </div>
             <!-- title -->
             <div class="relative onload-animation-up">
@@ -222,6 +272,14 @@ const jsonLd = {
                 <Markdown class="mb-6 markdown-content onload-animation-up">
                     <Content />
                 </Markdown>
+                {
+                    enableInteraction && (
+                        <PostInteraction
+                            slug={postSlugKey}
+                            class="mb-6 onload-animation-up"
+                        />
+                    )
+                }
                 {
                     postConfig.license.enable && (
                         <License

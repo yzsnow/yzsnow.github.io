@@ -28,6 +28,13 @@ export const ja: Translation = {
     [Key.visitors]: "訪問者",
     [Key.statsLoading]: "統計を読み込み中...",
     [Key.statsError]: "統計を利用できません",
+    [Key.postLikes]: "いいね",
+    [Key.postLikeAction]: "いいね",
+    [Key.postLikedAction]: "いいね済み",
+    [Key.postLikePrompt]: "この記事が気に入ったら、ぜひいいねを押してください",
+    [Key.postLikeThanks]: "いいねありがとうございます！",
+    [Key.postLikeAlready]: "この記事にはすでにいいね済みです",
+    [Key.postLikeCancelled]: "いいねを取り消しました",
 
     // お知らせ
     [Key.announcement]: "お知らせ",

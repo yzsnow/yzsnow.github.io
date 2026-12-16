@@ -28,6 +28,13 @@ export const zh_hant: Translation = {
     [Key.visitors]: "訪客",
     [Key.statsLoading]: "統計載入中...",
     [Key.statsError]: "統計不可用",
+    [Key.postLikes]: "讚好",
+    [Key.postLikeAction]: "讚好",
+    [Key.postLikedAction]: "已讚好",
+    [Key.postLikePrompt]: "覺得這篇文章不錯？點個讚支持一下吧",
+    [Key.postLikeThanks]: "感謝你的讚好與支持！",
+    [Key.postLikeAlready]: "你已經給這篇文章點過讚啦",
+    [Key.postLikeCancelled]: "已取消讚好",
 
     // 公告欄
     [Key.announcement]: "公告",

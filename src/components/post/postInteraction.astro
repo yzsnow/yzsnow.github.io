@@ -1,0 +1,298 @@
+---
+import { Icon } from "astro-icon/components";
+
+import { i18n } from "@i18n/translation";
+import I18nKey from "@i18n/i18nKey";
+
+interface Props {
+    slug: string;
+    class?: string;
+}
+
+const { slug, class: className = "" } = Astro.props;
+---
+
+<div
+    class:list={[
+        "post-interaction-card rounded-xl px-5 py-5 flex flex-col items-center justify-center gap-3",
+        className,
+    ]}
+>
+    <p
+        class="post-interaction-status text-sm text-50 text-center transition-colors"
+        data-post-like-status={slug}
+        data-msg-thanks={i18n(I18nKey.postLikeThanks)}
+        data-msg-already={i18n(I18nKey.postLikeAlready)}
+        data-msg-cancelled={i18n(I18nKey.postLikeCancelled)}
+        aria-live="polite"
+        aria-atomic="true"
+    >
+        {i18n(I18nKey.postLikePrompt)}
+    </p>
+
+    <div class="flex flex-wrap items-center justify-center gap-3">
+        <button
+            type="button"
+            class="post-like-btn"
+            data-post-like-btn
+            data-post-slug={slug}
+            data-label-like={i18n(I18nKey.postLikeAction)}
+            data-label-liked={i18n(I18nKey.postLikedAction)}
+            aria-pressed="false"
+        >
+            <span class="post-like-icon-wrap" aria-hidden="true">
+                <Icon
+                    name="material-symbols:favorite-outline-rounded"
+                    class="post-like-icon post-like-icon-outline"
+                />
+                <Icon
+                    name="material-symbols:favorite-rounded"
+                    class="post-like-icon post-like-icon-filled"
+                />
+                <span class="post-like-ring"></span>
+            </span>
+            <span class="post-like-label" data-post-like-label>
+                {i18n(I18nKey.postLikeAction)}
+            </span>
+            <span class="post-like-divider" aria-hidden="true">·</span>
+            <span
+                class="post-like-count tabular-nums"
+                data-post-likes-slug={slug}
+            >
+                --
+            </span>
+        </button>
+
+        <div class="post-views-pill">
+            <Icon
+                name="material-symbols:visibility-outline-rounded"
+                class="text-lg shrink-0 text-(--primary)"
+                aria-hidden="true"
+            />
+            <span
+                class="tabular-nums font-medium text-75"
+                data-post-views-slug={slug}
+            >
+                --
+            </span>
+            <span class="text-50 text-xs">{i18n(I18nKey.pageViews)}</span>
+        </div>
+    </div>
+</div>
+
+<style is:global>
+    .post-interaction-card {
+        background: color-mix(in oklch, var(--btn-regular-bg) 55%, transparent);
+        border: 1px dashed var(--line-divider);
+    }
+
+    .post-interaction-status.is-highlighted {
+        color: var(--primary);
+    }
+
+    .post-like-btn {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.45rem;
+        min-block-size: 2.75rem;
+        min-inline-size: 7.5rem;
+        padding: 0.55rem 1.25rem;
+        border-radius: 9999px;
+        border: 1px solid color-mix(in oklch, var(--primary) 26%, transparent);
+        background: var(--btn-regular-bg);
+        color: var(--btn-content);
+        font-size: 0.925rem;
+        font-weight: 600;
+        cursor: pointer;
+        user-select: none;
+        transition:
+            transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+            background-color 0.2s ease,
+            border-color 0.2s ease,
+            color 0.2s ease,
+            box-shadow 0.2s ease;
+    }
+
+    .post-like-btn:hover {
+        transform: translateY(-1px);
+        background: var(--btn-regular-bg-hover);
+        border-color: color-mix(in oklch, var(--primary) 48%, transparent);
+        box-shadow: 0 6px 18px -6px color-mix(in oklch, var(--primary) 40%, transparent);
+    }
+
+    .post-like-btn:active {
+        transform: scale(0.95);
+    }
+
+    .post-like-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 3px;
+    }
+
+    .post-like-btn.is-liked {
+        background: linear-gradient(
+            135deg,
+            color-mix(in oklch, var(--primary) 88%, oklch(0.65 0.22 15)) 0%,
+            oklch(0.64 0.22 14) 100%
+        );
+        border-color: transparent;
+        color: #ffffff;
+        box-shadow: 0 8px 22px -6px color-mix(in oklch, oklch(0.64 0.22 14) 65%, transparent);
+    }
+
+    .post-like-btn.is-liked:hover {
+        filter: brightness(1.06);
+        border-color: transparent;
+    }
+
+    .post-like-icon-wrap {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 1.25rem;
+        height: 1.25rem;
+    }
+
+    .post-like-icon {
+        position: absolute;
+        font-size: 1.25rem;
+        transition:
+            transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1),
+            opacity 0.18s ease;
+    }
+
+    .post-like-icon-filled {
+        opacity: 0;
+        transform: scale(0.5);
+    }
+
+    .post-like-btn.is-liked .post-like-icon-outline {
+        opacity: 0;
+        transform: scale(0.6);
+    }
+
+    .post-like-btn.is-liked .post-like-icon-filled {
+        opacity: 1;
+        transform: scale(1);
+    }
+
+    .post-like-ring {
+        position: absolute;
+        inset: -4px;
+        border-radius: 9999px;
+        border: 2px solid currentColor;
+        opacity: 0;
+        transform: scale(0.6);
+        pointer-events: none;
+    }
+
+    .post-like-btn.just-liked .post-like-icon-filled {
+        animation: twilight-heart-pop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .post-like-btn.just-liked .post-like-ring {
+        animation: twilight-heart-ring 0.55s ease-out;
+    }
+
+    .post-like-divider {
+        opacity: 0.45;
+    }
+
+    .post-views-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        min-block-size: 2.75rem;
+        padding: 0.5rem 1rem;
+        border-radius: 9999px;
+        background: var(--card-bg);
+        border: 1px solid var(--line-divider);
+        font-size: 0.875rem;
+    }
+
+    /* 文章顶部紧凑型点赞按钮 */
+    .post-top-like-btn {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.125rem 0.375rem 0.125rem 0.125rem;
+        margin: -0.125rem;
+        border-radius: 0.5rem;
+        border: none;
+        background: transparent;
+        color: inherit;
+        cursor: pointer;
+        transition: color 0.18s ease, transform 0.16s ease;
+    }
+
+    .post-top-like-btn:hover {
+        color: var(--primary);
+    }
+
+    .post-top-like-btn:active {
+        transform: scale(0.95);
+    }
+
+    .post-top-like-btn:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+    }
+
+    .post-top-like-btn.is-liked {
+        color: oklch(0.64 0.22 14);
+    }
+
+    .post-top-like-btn .top-like-icon-filled {
+        display: none;
+    }
+
+    .post-top-like-btn.is-liked .top-like-icon-outline {
+        display: none;
+    }
+
+    .post-top-like-btn.is-liked .top-like-icon-filled {
+        display: inline-block;
+    }
+
+    .post-top-like-btn.is-liked .top-like-badge {
+        background: color-mix(in oklch, oklch(0.64 0.22 14) 16%, transparent);
+        color: oklch(0.64 0.22 14);
+    }
+
+    @keyframes twilight-heart-pop {
+        0% {
+            transform: scale(0.7);
+        }
+        45% {
+            transform: scale(1.32);
+        }
+        100% {
+            transform: scale(1);
+        }
+    }
+
+    @keyframes twilight-heart-ring {
+        0% {
+            opacity: 0.85;
+            transform: scale(0.65);
+        }
+        100% {
+            opacity: 0;
+            transform: scale(1.9);
+        }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        .post-like-btn,
+        .post-like-icon,
+        .post-top-like-btn {
+            transition: none !important;
+        }
+        .post-like-btn.just-liked .post-like-icon-filled,
+        .post-like-btn.just-liked .post-like-ring {
+            animation: none !important;
+        }
+    }
+</style>

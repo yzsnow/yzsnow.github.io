@@ -28,6 +28,13 @@ export const en: Translation = {
     [Key.visitors]: "Visitors",
     [Key.statsLoading]: "Loading stats...",
     [Key.statsError]: "Stats unavailable",
+    [Key.postLikes]: "Likes",
+    [Key.postLikeAction]: "Like",
+    [Key.postLikedAction]: "Liked",
+    [Key.postLikePrompt]: "Found this article helpful? Give it a like!",
+    [Key.postLikeThanks]: "Thanks for your like!",
+    [Key.postLikeAlready]: "You've already liked this post",
+    [Key.postLikeCancelled]: "Like removed",
 
     // Announcement
     [Key.announcement]: "Announcement",

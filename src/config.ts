@@ -10,6 +10,8 @@ import type {
     AnnouncementConfig,
     CommentProvider,
     PostConfig,
+    PostInteractionConfig,
+    PostInteractionProvider,
     FooterConfig,
     ParticleConfig,
     MusicPlayerConfig,
@@ -151,9 +153,35 @@ const resolveCommentConfig = (): PostConfig["comment"] => {
     return { ...comment, provider, waline, twikoo, giscus };
 };
 
+// 解析文章互动（阅读量与点赞）配置
+const resolveInteractionConfig = (): PostInteractionConfig => {
+    const raw = config.post.interaction;
+    const defaultNamespace = (config.site.siteURL || "twilight-blog")
+        .replace(/^https?:\/\//i, "")
+        .replace(/\/+$/, "")
+        .replace(/[^a-zA-Z0-9_-]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .toLowerCase() || "twilight-blog";
+
+    const rawProvider = raw?.provider;
+    const provider: PostInteractionProvider =
+        rawProvider === "abacus" || rawProvider === "custom" || rawProvider === "local"
+            ? rawProvider
+            : "abacus";
+
+    return {
+        enable: raw?.enable ?? true,
+        provider,
+        namespace: isFilled(raw?.namespace) ? raw.namespace.trim() : defaultNamespace,
+        apiBaseUrl: isFilled(raw?.apiBaseUrl) ? raw.apiBaseUrl.trim().replace(/\/+$/, "") : "",
+        showOnCard: raw?.showOnCard ?? true,
+    };
+};
+
 // 文章配置
 const resolvedPostConfig: PostConfig = {
     ...config.post,
+    interaction: resolveInteractionConfig(),
     comment: resolveCommentConfig(),
 };
 

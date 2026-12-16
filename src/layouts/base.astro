@@ -358,6 +358,7 @@ import { initFancybox, cleanupFancybox } from "@utils/fancybox";
 import { loadAndInitTranslate } from "@utils/language";
 import { setupParticleEffects } from "@/utils/particle";
 import { initSnowfall } from "@/utils/snowfall";
+import { initPostInteraction } from "@utils/postInteraction";
 
 
 // 初始化Swup
@@ -383,6 +384,8 @@ const setup = () => {
                 el.classList.add('pause-swup-transition');
             }
         });
+        // Refresh article view & like stats for newly rendered page
+        initPostInteraction();
     })
     window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
         // Disable scroll protection when a link is clicked to prevent interference with page jump scrolling to top
@@ -564,6 +567,9 @@ setupParticleEffects();
 
 // Initialize Christmas snowfall effect
 initSnowfall();
+
+// Initialize post views and no-login likes
+initPostInteraction();
 
 // Remove is-loading class and trigger initial-animation after page load
 if (typeof window !== 'undefined') {

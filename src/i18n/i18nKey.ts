@@ -24,6 +24,13 @@ enum I18nKey {
     visitors = "visitors",
     statsLoading = "statsLoading",
     statsError = "statsError",
+    postLikes = "postLikes",
+    postLikeAction = "postLikeAction",
+    postLikedAction = "postLikedAction",
+    postLikePrompt = "postLikePrompt",
+    postLikeThanks = "postLikeThanks",
+    postLikeAlready = "postLikeAlready",
+    postLikeCancelled = "postLikeCancelled",
 
     // 公告栏
     announcement = "announcement",

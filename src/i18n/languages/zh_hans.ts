@@ -28,6 +28,13 @@ export const zh_hans: Translation = {
     [Key.visitors]: "访客",
     [Key.statsLoading]: "统计加载中...",
     [Key.statsError]: "统计不可用",
+    [Key.postLikes]: "点赞",
+    [Key.postLikeAction]: "点赞",
+    [Key.postLikedAction]: "已点赞",
+    [Key.postLikePrompt]: "觉得这篇文章不错？点个赞支持一下吧",
+    [Key.postLikeThanks]: "感谢你的点赞与支持！",
+    [Key.postLikeAlready]: "你已经给这篇文章点过赞啦",
+    [Key.postLikeCancelled]: "已取消点赞",
 
     // 公告栏
     [Key.announcement]: "公告",

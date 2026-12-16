@@ -130,6 +130,12 @@ post:
     enable: true
     name: CC BY-NC-SA 4.0
     url: https://creativecommons.org/licenses/by-nc-sa/4.0/
+  interaction:
+    enable: true
+    provider: abacus
+    namespace: yzsnow-github-io
+    apiBaseUrl: ''
+    showOnCard: true
   showLastModified: true
 profile:
   avatar: /assets/images/uploads/1797367033813-fc2e41b9f2287d11e46544c7285a2ede.png

@@ -1,5 +1,5 @@
 ---
-import { siteConfig } from "@/config";
+import { siteConfig, postConfig } from "@/config";
 ---
 
 <!-- 全局配置载体 -->
@@ -12,5 +12,9 @@ import { siteConfig } from "@/config";
     data-wait-for-fonts={(siteConfig.loadingOverlay?.waitForFonts ?? true).toString()}
     data-wait-for-images={(siteConfig.loadingOverlay?.waitForImages ?? true).toString()}
     data-max-wait={siteConfig.loadingOverlay?.maxWait ?? 5}
+    data-post-interaction-enable={(postConfig.interaction?.enable ?? true).toString()}
+    data-post-interaction-provider={postConfig.interaction?.provider ?? "abacus"}
+    data-post-interaction-namespace={postConfig.interaction?.namespace ?? ""}
+    data-post-interaction-api-base-url={postConfig.interaction?.apiBaseUrl ?? ""}
 >
 </div>

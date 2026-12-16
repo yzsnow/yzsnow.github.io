@@ -362,6 +362,23 @@ export type SidebarConfig = {
 // 评论服务提供商
 export type CommentProvider = "waline" | "twikoo" | "giscus";
 
+// 文章阅读量与点赞统计后端类型
+export type PostInteractionProvider = "abacus" | "custom" | "local";
+
+// 文章阅读量与点赞配置
+export type PostInteractionConfig = {
+    // 是否启用文章阅读量与点赞功能
+    enable: boolean;
+    // 计数后端：abacus（公共免注册 API）| custom（自建 Worker/API）| local（仅本地存储）
+    provider: PostInteractionProvider;
+    // 公共计数 API 命名空间（建议保持站点唯一）
+    namespace: string;
+    // 自建后端 API 根地址（当 provider 为 custom 时使用）
+    apiBaseUrl: string;
+    // 是否在首页/列表文章卡片中展示阅读量与点赞数
+    showOnCard: boolean;
+};
+
 // 文章配置
 export type PostConfig = {
     // 文章卡片配置
@@ -382,6 +399,8 @@ export type PostConfig = {
     };
     // 显示"上次编辑"卡片
     showLastModified: boolean;
+    // 文章阅读量与点赞互动配置
+    interaction: PostInteractionConfig;
     // 代码高亮配置
     expressiveCode: {
         // 主题

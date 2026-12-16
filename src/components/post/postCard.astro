@@ -3,7 +3,7 @@ import { Icon } from "astro-icon/components";
 import { render } from "astro:content";
 import type { CollectionEntry } from "astro:content";
 
-import { getFileDirFromPath, getPostUrl } from "@utils/url";
+import { getFileDirFromPath, getPostUrl, removeFileExtension } from "@utils/url";
 import { postConfig } from "@/config";
 import { i18n } from "@i18n/translation";
 import I18nKey from "@i18n/i18nKey";
@@ -23,6 +23,10 @@ const className = Astro.props.class;
 const { entry, style } = Astro.props;
 
 const url = getPostUrl(entry);
+const postSlugKey = removeFileExtension(entry.id);
+const showCardStats =
+    (postConfig.interaction?.enable ?? true) &&
+    (postConfig.interaction?.showOnCard ?? true);
 
 const {
     title,
@@ -74,8 +78,11 @@ const defaultCoverGradient = "linear-gradient(135deg, color-mix(in oklch, oklch(
         <div class:list={["transition text-75 mb-3.5 pr-4", {"line-clamp-2 @min-[768px]:line-clamp-1": !description}]}>
             { description || remarkPluginFrontmatter.excerpt }
         </div>
-        <!-- word count and read time  -->
-        <div class="text-sm text-black/30 dark:text-white/30 flex gap-4 transition">
+        <!-- word count, read time, views and likes -->
+        <div
+            class="text-sm text-black/30 dark:text-white/30 flex flex-wrap items-center gap-x-3 gap-y-1 transition"
+            data-post-card-stats={showCardStats ? postSlugKey : undefined}
+        >
             <div>
                 {remarkPluginFrontmatter.words} {" " + i18n(remarkPluginFrontmatter.words === 1 ? I18nKey.wordCount : I18nKey.wordsCount)}
             </div>
@@ -83,6 +90,21 @@ const defaultCoverGradient = "linear-gradient(135deg, color-mix(in oklch, oklch(
             <div>
                 {remarkPluginFrontmatter.minutes} {" " + i18n(remarkPluginFrontmatter.minutes === 1 ? I18nKey.minuteCount : I18nKey.minutesCount)}
             </div>
+            {showCardStats && (
+                <>
+                    <div aria-hidden="true">|</div>
+                    <div class="inline-flex items-center gap-1 tabular-nums">
+                        <Icon name="material-symbols:visibility-outline-rounded" class="text-base" aria-hidden="true" />
+                        <span class="sr-only">{i18n(I18nKey.pageViews)}</span>
+                        <span data-post-views-slug={postSlugKey}>--</span>
+                    </div>
+                    <div class="inline-flex items-center gap-1 tabular-nums">
+                        <Icon name="material-symbols:favorite-outline-rounded" class="text-base" aria-hidden="true" />
+                        <span class="sr-only">{i18n(I18nKey.postLikes)}</span>
+                        <span data-post-likes-slug={postSlugKey}>--</span>
+                    </div>
+                </>
+            )}
         </div>
     </div>
 
