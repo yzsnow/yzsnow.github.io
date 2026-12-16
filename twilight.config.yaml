@@ -126,16 +126,16 @@ post:
       serverURL: ''
   expressiveCode:
     theme: github-dark
+  interaction:
+    apiBaseUrl: ''
+    enable: true
+    namespace: yzsnow-github-io
+    provider: abacus
+    showOnCard: true
   license:
     enable: true
     name: CC BY-NC-SA 4.0
     url: https://creativecommons.org/licenses/by-nc-sa/4.0/
-  interaction:
-    enable: true
-    provider: abacus
-    namespace: yzsnow-github-io
-    apiBaseUrl: ''
-    showOnCard: true
   showLastModified: true
 profile:
   avatar: /assets/images/uploads/1797367033813-fc2e41b9f2287d11e46544c7285a2ede.png
@@ -147,6 +147,9 @@ profile:
   - icon: fa6-brands:qq
     name: QQ
     url: https://qm.qq.com/q/fFucGzSU8M
+  - icon: fa6-brands:bilibili
+    name: 哔哩哔哩
+    url: https://space.bilibili.com/349186467
   name: 梅雪
 sidebar:
   components:
@@ -245,10 +248,10 @@ site:
       homeText:
         enable: true
         subtitle:
-        - 暮光之下，记录技术与生活
+        - Never Settle
         - make.believe.
         - Stay Curious, Keep Building.
-        - Life's good
+        - Life's good.
         title: 'yzsnow''s Blog '
         typewriter:
           deleteSpeed: 50

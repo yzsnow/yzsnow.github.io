@@ -12,7 +12,11 @@
     let currentActionsUrl = "https://github.com/yzsnow/yzsnow.github.io/actions";
     let devServerRunning = false;
 
-    // 全局未保存状态追踪（彻底杜绝「推送丢三落四」）
+    const SVG_SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
+    const SVG_MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
+    const SVG_PLAY = '<polygon points="6 3 20 12 6 21 6 3"/>';
+    const SVG_STOP = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+
     const dirtyState = {
         posts: false,
         content: false,
@@ -25,7 +29,7 @@
         posts: "文章写作台",
         content: "目录内容",
         studio: "页面装修",
-        settings: "站点配置",
+        settings: "站点与评论设置",
         about: "关于页",
     };
 
@@ -41,7 +45,7 @@
             studio: dirtyState.studio,
             settings: dirtyState.settings || dirtyState.about,
         };
-        document.querySelectorAll(".tab-btn").forEach((btn) => {
+        document.querySelectorAll(".rail-btn").forEach((btn) => {
             const t = btn.dataset.tab;
             btn.classList.toggle("has-dirty", Boolean(tabDirty[t]));
         });
@@ -52,11 +56,11 @@
             if (dirtyKeys.length > 0) {
                 banner.className = "dirty-banner warn";
                 $("prePushDirtyText").textContent =
-                    `⚠️ 检测到未保存改动：${dirtyKeys.map((k) => DIRTY_LABELS[k]).join("、")}（推送时将自动全部保存，也可现在点击右侧按钮先保存）`;
+                    `检测到未保存改动：${dirtyKeys.map((k) => DIRTY_LABELS[k]).join("、")}（推送时会自动保存，也可先点右侧按钮立即保存）`;
                 $("saveAllDirtyBtn").style.display = "inline-flex";
             } else {
                 banner.className = "dirty-banner ok";
-                $("prePushDirtyText").textContent = "✅ 所有编辑区改动均已落盘保存，可以放心构建并推送。";
+                $("prePushDirtyText").textContent = "所有编辑区改动均已落盘保存，可以放心构建并推送。";
                 $("saveAllDirtyBtn").style.display = "none";
             }
         }
@@ -67,7 +71,7 @@
         el.textContent = msg;
         el.classList.add("show");
         clearTimeout(window.__toastTimer);
-        window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+        window.__toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
     }
 
     function todayStr() {
@@ -95,19 +99,20 @@
         return html.replace(/src=(["'])\/(assets\/[^"']+)\1/g, (_, q, p) => `src=${q}http://twilight.localhost/${encodeURI(p)}${q}`);
     }
 
-    // 亮暗主题切换与持久化
+    // 亮暗主题切换
     function applyTheme(theme) {
         const finalTheme = theme === "light" ? "light" : "dark";
         document.documentElement.setAttribute("data-theme", finalTheme);
         localStorage.setItem("twilight_studio_theme", finalTheme);
-        $("themeToggleBtn").textContent = finalTheme === "light" ? "🌙 深色模式" : "☀️ 浅色模式";
+        $("themeIcon").innerHTML = finalTheme === "light" ? SVG_MOON : SVG_SUN;
+        $("themeToggleBtn").title = finalTheme === "light" ? "切换至深色主题" : "切换至浅色主题";
     }
     applyTheme(localStorage.getItem("twilight_studio_theme") || "dark");
     $("themeToggleBtn").addEventListener("click", () => {
         const cur = document.documentElement.getAttribute("data-theme");
         const next = cur === "light" ? "dark" : "light";
         applyTheme(next);
-        showToast(next === "light" ? "☀️ 已切换至浅色模式" : "🌙 已切换至深色模式");
+        showToast(next === "light" ? "已切换至浅色主题" : "已切换至深色主题");
     });
 
     function uploadImageFile(file, subdir = "uploads") {
@@ -130,29 +135,26 @@
         });
     }
 
-    // ---------------- 初始化同步滚动引擎 ----------------
+    // ---------------- 同步滚动控制器 ----------------
     const postSync = window.createMarkdownSyncController($("fBody"), $("mdPreview"));
     const aboutSync = window.createMarkdownSyncController($("sAboutMd"), $("aboutPreview"));
 
     $("togglePostSyncBtn").addEventListener("click", () => {
         const next = !postSync.isEnabled();
         postSync.setEnabled(next);
-        $("togglePostSyncBtn").textContent = next ? "🔗 同步滚动：开" : "🔓 同步滚动：关";
+        $("togglePostSyncBtn").textContent = next ? "同步滚动" : "同步已关";
         $("togglePostSyncBtn").classList.toggle("active", next);
     });
 
-    // ---------------- 初始化「目录内容」与「页面装修」 ----------------
     async function syncDevServerStatus() {
         const st = await invoke("get_dev_server_status");
         devServerRunning = st.running;
         const btn = $("toggleDevServerBtn");
-        if (devServerRunning) {
-            btn.textContent = "⏹ 停止本地预览";
-            btn.classList.add("btn-success");
-        } else {
-            btn.textContent = "▶ 启动本地预览";
-            btn.classList.remove("btn-success");
-        }
+        btn.classList.toggle("running", devServerRunning);
+        $("devServerIcon").innerHTML = devServerRunning ? SVG_STOP : SVG_PLAY;
+        btn.title = devServerRunning
+            ? "本地 Astro 预览服务运行中，点击停止"
+            : "启动本地 Astro 预览服务 (127.0.0.1:4321)";
     }
 
     const contentCenter = window.initContentCenter({
@@ -172,11 +174,7 @@
         uploadImageFile,
         syncDevServerStatus,
         setDirty,
-        onConfigSaved: async (source) => {
-            if (source === "studio" && !dirtyState.settings) {
-                await loadSettings({ onlyConfig: true });
-            }
-        },
+        onConfigSaved: async () => {},
     });
 
     // 工作区管理
@@ -184,15 +182,7 @@
         const info = await invoke("get_workspace");
         currentWorkspacePath = info.path;
         $("workspacePathLabel").textContent = info.path;
-        $("workspacePathLabel").title = info.path;
-        const pill = $("workspaceStatusPill");
-        if (info.valid) {
-            pill.textContent = "已连接";
-            pill.classList.remove("invalid");
-        } else {
-            pill.textContent = "未检测到博客配置";
-            pill.classList.add("invalid");
-        }
+        $("workspaceStatusDot").classList.toggle("invalid", !info.valid);
     }
 
     $("pickWorkspaceBtn").addEventListener("click", async () => {
@@ -206,7 +196,7 @@
                 await loadSettings();
                 if (postsCache.length > 0) await openPost(postsCache[0].slug);
                 else resetNewPost();
-                showToast("✅ 已切换博客仓库目录");
+                showToast("已切换博客仓库目录");
             }
         } catch (err) {
             showToast(`切换失败：${err}`);
@@ -224,7 +214,7 @@
                 showToast("已停止本地 Astro 预览服务");
             } else {
                 await invoke("start_dev_server");
-                showToast("🚀 正在启动本地预览 (http://127.0.0.1:4321)，约 3~5 秒后可打开");
+                showToast("正在启动本地预览 (127.0.0.1:4321)，约 3~5 秒后可打开");
             }
             await syncDevServerStatus();
         } catch (err) {
@@ -236,11 +226,15 @@
     $("openOnlineBlogBtn").addEventListener("click", () => invoke("open_external", { target: currentSiteUrl }));
     $("openActionsBtn").addEventListener("click", () => invoke("open_external", { target: currentActionsUrl }));
 
-    // 顶部 Tab 切换
+    // 左侧导航栏切换
     let contentInitialized = false;
     async function switchTab(name) {
-        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+        const activeBtn = document.querySelector(`.rail-btn[data-tab="${name}"]`);
+        document.querySelectorAll(".rail-btn").forEach((b) => b.classList.toggle("active", b === activeBtn));
         document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${name}`));
+        if (activeBtn && activeBtn.dataset.title) {
+            $("topbarViewTitle").textContent = activeBtn.dataset.title;
+        }
 
         if (name === "content" && !contentInitialized) {
             contentInitialized = true;
@@ -255,20 +249,30 @@
             } else if (!dirtyState.settings) {
                 await loadSettings({ onlyConfig: true });
             }
-            setTimeout(() => aboutSync.syncNow(true), 40);
+            setTimeout(() => aboutSync.syncNow(true), 60);
         }
         if (name === "publish") {
             updateDirtyBadges();
             await loadGitStatus();
         }
         if (name === "posts") {
-            setTimeout(() => postSync.syncNow(true), 40);
+            setTimeout(() => postSync.syncNow(true), 60);
         }
     }
-    document.querySelectorAll(".tab-btn").forEach((btn) => {
+    document.querySelectorAll(".rail-btn").forEach((btn) => {
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
     });
     $("quickPublishTabBtn").addEventListener("click", () => switchTab("publish"));
+
+    // 设置页内部子页切换（关于页 / 站点与评论）
+    document.querySelectorAll("[data-settings-pane]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+            const target = btn.dataset.settingsPane;
+            document.querySelectorAll("[data-settings-pane]").forEach((b) => b.classList.toggle("active", b === btn));
+            document.querySelectorAll(".settings-subpane").forEach((p) => p.classList.toggle("active", p.id === `settings-pane-${target}`));
+            if (target === "about") setTimeout(() => aboutSync.syncNow(true), 60);
+        });
+    });
 
     // ---------------- 1. 文章写作台 ----------------
     function updateWordStats() {
@@ -288,15 +292,15 @@
     $("toggleMetaBtn").addEventListener("click", () => {
         const sec = $("metaSection");
         const collapsed = sec.classList.toggle("collapsed");
-        $("toggleMetaBtn").textContent = collapsed ? "⬇ 展开信息" : "⬆ 收起信息";
-        setTimeout(() => postSync.syncNow(true), 40);
+        $("toggleMetaBtn").textContent = collapsed ? "展开信息" : "收起信息";
+        setTimeout(() => postSync.syncNow(true), 300);
     });
 
     $("toggleFocusBtn").addEventListener("click", () => {
         const layout = $("postsLayout");
         const focused = layout.classList.toggle("focus-mode");
-        $("toggleFocusBtn").textContent = focused ? "↙ 退出专注" : "⛶ 专注写作";
-        setTimeout(() => postSync.syncNow(true), 40);
+        $("toggleFocusBtn").textContent = focused ? "退出专注" : "专注";
+        setTimeout(() => postSync.syncNow(true), 300);
     });
 
     document.querySelectorAll("[data-view-mode]").forEach((btn) => {
@@ -307,7 +311,7 @@
             if (mode === "edit") split.classList.add("mode-edit");
             if (mode === "preview") split.classList.add("mode-preview");
             document.querySelectorAll("[data-view-mode]").forEach((b) => b.classList.toggle("active", b === btn));
-            if (mode === "split") setTimeout(() => postSync.syncNow(true), 40);
+            if (mode === "split") setTimeout(() => postSync.syncNow(true), 60);
         });
     });
 
@@ -387,7 +391,6 @@
         }
     }
 
-    // 根据已有文章自动提取历史分类与标签，一键点选复用
     function renderPostTaxQuickPicks() {
         const catSet = new Set(["技术", "随笔", "项目笔记"]);
         const tagSet = new Set();
@@ -399,7 +402,7 @@
         const catBox = $("postCatQuickPicks");
         if (catBox) {
             catBox.innerHTML = "";
-            Array.from(catSet).slice(0, 10).forEach((cat) => {
+            Array.from(catSet).slice(0, 8).forEach((cat) => {
                 const b = document.createElement("button");
                 b.type = "button";
                 b.className = `chip-pick-btn ${$("fCategory").value.trim() === cat ? "active" : ""}`;
@@ -417,7 +420,7 @@
         if (tagBox) {
             const curTags = $("fTags").value.split(/[,，]/).map((s) => s.trim()).filter(Boolean);
             tagBox.innerHTML = "";
-            Array.from(tagSet).slice(0, 14).forEach((tag) => {
+            Array.from(tagSet).slice(0, 12).forEach((tag) => {
                 const active = curTags.includes(tag);
                 const b = document.createElement("button");
                 b.type = "button";
@@ -450,14 +453,14 @@
         );
         const draftCount = postsCache.filter((p) => p.draft).length;
         const hasCustomOrder = postsCache.some((p) => typeof p.order === "number");
-        $("postCountLabel").textContent = `共 ${postsCache.length} 篇文章`;
+        $("postCountLabel").textContent = `共 ${postsCache.length} 篇`;
         $("postStatsLabel").textContent = draftCount ? `草稿 ${draftCount}` : "全部已发布";
         $("resetPostOrderBtn").style.display = hasCustomOrder ? "inline-flex" : "none";
 
         const container = $("postList");
         container.innerHTML = "";
         if (list.length === 0) {
-            container.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 13px;">暂无匹配文章</div>`;
+            container.innerHTML = `<div style="padding: 20px; text-align: center; color: var(--text-muted); font-size: 12.5px;">暂无匹配文章</div>`;
             return;
         }
         const canReorder = !q && list.length > 1;
@@ -489,8 +492,7 @@
             div.querySelectorAll(".order-btn").forEach((btn) => {
                 btn.addEventListener("click", async (e) => {
                     e.stopPropagation();
-                    const delta = Number(btn.dataset.dir);
-                    const targetIdx = idx + delta;
+                    const targetIdx = idx + Number(btn.dataset.dir);
                     if (targetIdx < 0 || targetIdx >= postsCache.length) return;
                     const reordered = [...postsCache];
                     [reordered[idx], reordered[targetIdx]] = [reordered[targetIdx], reordered[idx]];
@@ -501,7 +503,7 @@
                             const cur = postsCache.find((x) => x.slug === currentOriginalSlug);
                             if (cur) currentPostOrder = cur.order ?? null;
                         }
-                        showToast("✅ 已更新文章显示顺序");
+                        showToast("已更新文章显示顺序");
                     } catch (err) {
                         showToast(`调整顺序失败：${err}`);
                     }
@@ -522,7 +524,7 @@
             await invoke("reorder_posts", { slugs: postsCache.map((p) => p.slug), reset: true });
             currentPostOrder = null;
             await loadPosts();
-            showToast("✅ 已恢复文章默认按日期排序");
+            showToast("已恢复文章默认按日期排序");
         } catch (err) {
             showToast(`重置失败：${err}`);
         }
@@ -534,7 +536,7 @@
             currentOriginalSlug = p.slug;
             currentPostOrder = typeof p.order === "number" ? p.order : null;
             $("editorModeLabel").textContent = "编辑文章";
-            $("currentSlugBadge").textContent = `src/content/posts/${p.slug}`;
+            $("currentSlugBadge").textContent = `posts/${p.slug}`;
             $("deletePostBtn").style.display = "inline-flex";
             $("fTitle").value = p.title;
             $("fSlug").value = p.slug;
@@ -626,10 +628,10 @@
             currentOriginalSlug = savedSlug;
             $("fSlug").value = savedSlug;
             $("editorModeLabel").textContent = "编辑文章";
-            $("currentSlugBadge").textContent = `src/content/posts/${savedSlug}`;
+            $("currentSlugBadge").textContent = `posts/${savedSlug}`;
             $("deletePostBtn").style.display = "inline-flex";
             setDirty("posts", false);
-            if (!silent) showToast("✅ 文章已保存！");
+            if (!silent) showToast("文章已保存");
             await loadPosts();
             return true;
         } catch (err) {
@@ -647,7 +649,7 @@
         if (!confirm(`确定要删除文章 "${currentOriginalSlug}" 吗？此操作会直接删除本地文件。`)) return;
         try {
             await invoke("delete_post", { slug: currentOriginalSlug });
-            showToast("🗑 文章已删除");
+            showToast("文章已删除");
             resetNewPost();
             await loadPosts();
         } catch (err) {
@@ -679,7 +681,7 @@
         setDirty("posts", true);
         updateWordStats();
         updatePreview(true);
-        showToast(`已导入 ${file.name}，检查无误后点击保存即可`);
+        showToast(`已导入 ${file.name}，检查后保存即可`);
         e.target.value = "";
     });
 
@@ -694,7 +696,7 @@
                 updateWordStats();
                 updatePreview(true);
             });
-            showToast("🖼 图片已上传并插入正文");
+            showToast("图片已上传并插入正文");
         } catch (err) {
             showToast(err.message);
         }
@@ -709,7 +711,7 @@
             const data = await uploadImageFile(file);
             $("fCover").value = data.url;
             setDirty("posts", true);
-            showToast("🖼 封面图已上传并填入");
+            showToast("封面图已上传并填入");
         } catch (err) {
             showToast(err.message);
         }
@@ -730,7 +732,7 @@
                             updateWordStats();
                             updatePreview(true);
                         });
-                        showToast("🖼 剪贴板图片已自动上传并插入");
+                        showToast("剪贴板图片已自动上传并插入");
                     } catch (err) {
                         showToast(err.message);
                     }
@@ -740,44 +742,11 @@
         }
     });
 
-    // ---------------- 3. 站点配置 + 关于页独立保存与实时预览 ----------------
-    [
-        "sTitle", "sSubtitle", "sURL", "sHue", "sDefaultTheme", "sWallpaperMode",
-        "sProfileName", "sProfileBio", "sAnnTitle", "sAnnContent", "sStartDate",
-        "sGiscusRepo", "sGiscusRepoId", "sGiscusCategory", "sGiscusCategoryId",
-    ].forEach((id) => {
+    // ---------------- 4. 关于页 + 精简站点与评论设置 ----------------
+    ["sTitle", "sSubtitle", "sURL", "sGiscusRepo", "sGiscusRepoId", "sGiscusCategory", "sGiscusCategoryId"].forEach((id) => {
         $(id).addEventListener("input", () => setDirty("settings", true));
-        $(id).addEventListener("change", () => setDirty("settings", true));
     });
     $("sGiscusEnable").addEventListener("change", () => setDirty("settings", true));
-
-    // 站点配置页的一键主题色卡
-    function renderSettingsHuePresets() {
-        const box = $("settingsHuePresets");
-        if (!box) return;
-        const presets = [
-            { name: "暮光紫", hue: 250 },
-            { name: "晴空蓝", hue: 210 },
-            { name: "翡翠青", hue: 168 },
-            { name: "琥珀橙", hue: 32 },
-            { name: "樱花粉", hue: 335 },
-        ];
-        const cur = Number($("sHue").value) || 250;
-        box.innerHTML = "";
-        presets.forEach((p) => {
-            const b = document.createElement("button");
-            b.type = "button";
-            b.className = `chip-pick-btn ${Math.abs(cur - p.hue) <= 4 ? "active" : ""}`;
-            b.innerHTML = `<span style="display:inline-block;width:9px;height:9px;border-radius:99px;background:hsl(${p.hue},78%,60%);margin-right:4px;"></span>${p.name}`;
-            b.addEventListener("click", () => {
-                $("sHue").value = p.hue;
-                setDirty("settings", true);
-                renderSettingsHuePresets();
-            });
-            box.appendChild(b);
-        });
-    }
-    $("sHue").addEventListener("input", renderSettingsHuePresets);
 
     async function updateAboutPreview(immediate = true) {
         const markdown = $("sAboutMd").value || "";
@@ -819,7 +788,7 @@
                             setDirty("about", true);
                             updateAboutPreview(true);
                         });
-                        showToast("🖼 剪贴板图片已上传并插入关于页");
+                        showToast("剪贴板图片已上传并插入关于页");
                     } catch (err) {
                         showToast(err.message);
                     }
@@ -846,7 +815,7 @@
             if (mode === "edit") split.classList.add("mode-edit");
             if (mode === "preview") split.classList.add("mode-preview");
             document.querySelectorAll("[data-about-mode]").forEach((b) => b.classList.toggle("active", b === btn));
-            if (mode === "split") setTimeout(() => aboutSync.syncNow(true), 40);
+            if (mode === "split") setTimeout(() => aboutSync.syncNow(true), 60);
         });
     });
 
@@ -860,7 +829,7 @@
                 setDirty("about", true);
                 updateAboutPreview(true);
             });
-            showToast("🖼 图片已上传并插入关于页");
+            showToast("图片已上传并插入关于页");
         } catch (err) {
             showToast(err.message);
         }
@@ -874,20 +843,11 @@
             $("sTitle").value = s.siteTitle;
             $("sSubtitle").value = s.siteSubtitle;
             $("sURL").value = s.siteURL;
-            $("sHue").value = s.hue;
-            $("sDefaultTheme").value = s.defaultTheme;
-            $("sWallpaperMode").value = s.wallpaperMode;
-            $("sProfileName").value = s.profileName;
-            $("sProfileBio").value = s.profileBio;
-            $("sAnnTitle").value = s.announcementTitle;
-            $("sAnnContent").value = s.announcementContent;
-            $("sStartDate").value = s.siteStartDate;
             $("sGiscusEnable").checked = s.giscusEnable;
             $("sGiscusRepo").value = s.giscusRepo;
             $("sGiscusRepoId").value = s.giscusRepoId;
             $("sGiscusCategory").value = s.giscusCategory;
             $("sGiscusCategoryId").value = s.giscusCategoryId;
-            renderSettingsHuePresets();
             setDirty("settings", false);
             if (!onlyConfig) {
                 $("sAboutMd").value = s.aboutMarkdown;
@@ -899,48 +859,46 @@
         }
     }
 
+    // 精确局部 patch 保存，与「页面装修」完全解耦，绝不互盖
     async function saveSettings({ silent = false } = {}) {
         const giscusEnable = $("sGiscusEnable").checked;
         const giscusRepo = $("sGiscusRepo").value.trim();
         const giscusRepoId = $("sGiscusRepoId").value.trim();
-        const giscusCategory = $("sGiscusCategory").value.trim();
+        const giscusCategory = $("sGiscusCategory").value.trim() || "Announcements";
         const giscusCategoryId = $("sGiscusCategoryId").value.trim();
 
         if (giscusEnable && (!giscusRepo || !giscusRepoId || !giscusCategory || !giscusCategoryId)) {
-            showToast("⚠️ 启用 Giscus 必须填写完整的 Repo、Repo ID、Category 与 Category ID");
+            showToast("启用 Giscus 必须填齐 Repo、Repo ID、Category 与 Category ID");
             return false;
         }
 
-        const settings = {
-            siteTitle: $("sTitle").value.trim(),
-            siteSubtitle: $("sSubtitle").value.trim(),
-            siteURL: $("sURL").value.trim(),
-            hue: Number($("sHue").value) || 250,
-            defaultTheme: $("sDefaultTheme").value,
-            wallpaperMode: $("sWallpaperMode").value,
-            profileName: $("sProfileName").value.trim(),
-            profileBio: $("sProfileBio").value.trim(),
-            announcementTitle: $("sAnnTitle").value.trim(),
-            announcementContent: $("sAnnContent").value.trim(),
-            siteStartDate: $("sStartDate").value,
-            giscusEnable,
-            giscusRepo,
-            giscusRepoId,
-            giscusCategory,
-            giscusCategoryId,
-            aboutMarkdown: "",
+        const patch = {
+            site: {
+                title: $("sTitle").value.trim(),
+                subtitle: $("sSubtitle").value.trim(),
+                siteURL: $("sURL").value.trim(),
+            },
+            post: {
+                comment: {
+                    enable: giscusEnable,
+                    provider: "giscus",
+                    giscus: {
+                        repo: giscusRepo,
+                        repoId: giscusRepoId,
+                        category: giscusCategory,
+                        categoryId: giscusCategoryId,
+                    },
+                },
+            },
         };
         try {
-            await invoke("save_settings", { settings });
-            if (settings.siteURL) currentSiteUrl = settings.siteURL;
+            await invoke("save_page_config", { patch });
+            if (patch.site.siteURL) currentSiteUrl = patch.site.siteURL;
             setDirty("settings", false);
-            if (!dirtyState.studio) {
-                await pageStudio.loadPageConfig({ force: true });
-            }
-            if (!silent) showToast("✅ 站点配置已保存");
+            if (!silent) showToast("站点信息与评论设置已保存");
             return true;
         } catch (err) {
-            showToast(`保存站点配置失败：${err}`);
+            showToast(`保存站点设置失败：${err}`);
             return false;
         }
     }
@@ -949,7 +907,7 @@
         try {
             await invoke("save_about", { markdown: $("sAboutMd").value });
             setDirty("about", false);
-            if (!silent) showToast("✅ 关于页 (about.md) 已单独保存，不影响站点配置");
+            if (!silent) showToast("关于页已保存");
             return true;
         } catch (err) {
             showToast(`保存关于页失败：${err}`);
@@ -960,7 +918,6 @@
     $("saveSettingsBtn").addEventListener("click", () => saveSettings({ silent: false }));
     $("saveAboutOnlyBtn").addEventListener("click", () => saveAboutOnly({ silent: false }));
 
-    // 一键落盘保存所有未保存模块（推送前强制调用，彻底消除漏推送）
     async function saveAllDirty() {
         const savedNames = [];
         if (dirtyState.posts) {
@@ -981,7 +938,7 @@
         if (dirtyState.settings) {
             const ok = await saveSettings({ silent: true });
             if (!ok) return { ok: false, savedNames };
-            savedNames.push("站点配置");
+            savedNames.push("站点与评论设置");
         }
         if (dirtyState.about) {
             const ok = await saveAboutOnly({ silent: true });
@@ -995,12 +952,11 @@
     $("saveAllDirtyBtn").addEventListener("click", async () => {
         const res = await saveAllDirty();
         if (res.ok) {
-            showToast(res.savedNames.length ? `✅ 已自动保存：${res.savedNames.join("、")}` : "✅ 全部改动已保存");
+            showToast(res.savedNames.length ? `已自动保存：${res.savedNames.join("、")}` : "全部改动已保存");
             await loadGitStatus();
         }
     });
 
-    // Ctrl+S 智能保存当前页
     window.addEventListener("keydown", (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
             e.preventDefault();
@@ -1008,13 +964,13 @@
             else if ($("view-content").classList.contains("active")) contentCenter.saveCurrentItem();
             else if ($("view-studio").classList.contains("active")) pageStudio.savePageConfig();
             else if ($("view-settings").classList.contains("active")) {
-                if (document.activeElement === $("sAboutMd")) saveAboutOnly();
+                if ($("settings-pane-about").classList.contains("active")) saveAboutOnly();
                 else saveSettings();
             }
         }
     });
 
-    // ---------------- 4. Git 状态与一键推送 ----------------
+    // ---------------- 5. Git 状态与一键推送 ----------------
     async function loadGitStatus() {
         try {
             const data = await invoke("git_status");
@@ -1046,15 +1002,15 @@
             $("runBuildBtn").disabled = false;
             return;
         }
-        const prefix = autoSave.savedNames.length ? `💾 已先自动保存：${autoSave.savedNames.join("、")}\n` : "";
-        $("publishLog").textContent = `${prefix}⏳ 正在运行 pnpm build，请稍候（约 15~30 秒）...`;
+        const prefix = autoSave.savedNames.length ? `已自动保存：${autoSave.savedNames.join("、")}\n` : "";
+        $("publishLog").textContent = `${prefix}正在运行 pnpm build，请稍候（约 15~30 秒）...`;
         try {
             const data = await invoke("run_build");
             $("publishLog").textContent = prefix + (data.ok ? "✅ 构建成功！\n\n" : "❌ 构建失败！\n\n") + (data.output || "");
-            showToast(data.ok ? "✅ 本地构建通过" : "❌ 构建出错，请查看日志");
+            showToast(data.ok ? "本地构建通过" : "构建出错，请查看日志");
         } catch (err) {
             $("publishLog").textContent = `❌ 执行异常：${err}`;
-            showToast("❌ 构建异常");
+            showToast("构建异常");
         } finally {
             $("runBuildBtn").disabled = false;
         }
@@ -1068,19 +1024,19 @@
             return;
         }
         await loadGitStatus();
-        const prefix = autoSave.savedNames.length ? `💾 推送前已自动保存全部未落盘改动：${autoSave.savedNames.join("、")}\n` : "";
-        $("publishLog").textContent = `${prefix}🚀 正在执行构建与 Git 推送，请稍候...`;
+        const prefix = autoSave.savedNames.length ? `推送前已自动保存：${autoSave.savedNames.join("、")}\n` : "";
+        $("publishLog").textContent = `${prefix}正在执行构建与 Git 推送，请稍候...`;
         try {
             const data = await invoke("publish_blog", {
                 message: $("commitMsgInput").value.trim(),
                 skipBuild: $("skipBuildCheck").checked,
             });
             $("publishLog").textContent = prefix + (data.ok ? `✅ ${data.message}\n\n` : `❌ ${data.message}\n\n`) + (data.logs || "");
-            showToast(data.ok ? "🚀 已完整推送上线！" : "❌ 推送失败，请查看日志");
+            showToast(data.ok ? "已完整推送上线！" : "推送失败，请查看日志");
             await loadGitStatus();
         } catch (err) {
             $("publishLog").textContent = `❌ 推送异常：${err}`;
-            showToast("❌ 推送异常");
+            showToast("推送异常");
         } finally {
             $("publishNowBtn").disabled = false;
         }
