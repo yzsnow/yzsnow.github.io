@@ -4,10 +4,10 @@
   "description": "A distributed version control system.",
   "experience": {
     "months": 0,
-    "years": 3
+    "years": 2
   },
   "icon": "logos:git-icon",
-  "level": "advanced",
+  "level": "intermediate",
   "name": "Git",
-  "order": 3
+  "order": 4
 }

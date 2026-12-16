@@ -4,11 +4,11 @@
   "description": "嵌入式应用开发",
   "experience": {
     "months": 0,
-    "years": 3
+    "years": 2
   },
   "icon": "logos:c",
   "level": "intermediate",
   "name": "C",
-  "order": 2,
+  "order": 3,
   "projects": []
 }

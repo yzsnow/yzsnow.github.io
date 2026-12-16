@@ -9,5 +9,6 @@
   "icon": "vscode-icons:file-type-verilog",
   "level": "intermediate",
   "name": "Verilog",
+  "order": 2,
   "projects": []
 }
