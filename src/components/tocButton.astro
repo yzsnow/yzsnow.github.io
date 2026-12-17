@@ -25,7 +25,7 @@ const { class: className, style } = Astro.props;
                 <Icon name="material-symbols:format-list-bulleted-rounded" class="text-(--primary)" size={20} />
                 <span class="text-sm font-bold text-75">{i18n(I18nKey.tableOfContents)}</span>
             </div>
-            <div class="toc-inner-content relative"></div>
+            <nav class="toc-inner-content relative isolate z-0" aria-label={i18n(I18nKey.tableOfContents)}></nav>
         </div>
     </div>
 </table-of-contents>

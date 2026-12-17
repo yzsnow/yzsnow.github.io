@@ -314,12 +314,17 @@ export class WidgetManager {
      */
     getPageHeadings() {
         if (typeof document === "undefined") return [];
-        return Array.from(document.querySelectorAll("h1, h2, h3, h4, h5, h6"))
+        const contentRoot =
+            document.querySelector(".custom-md") ||
+            document.querySelector(".markdown-content") ||
+            document.querySelector("#swup-container");
+        const scope: ParentNode = contentRoot || document;
+        return Array.from(scope.querySelectorAll("h1, h2, h3, h4, h5, h6"))
             .filter((h) => h.id)
             .map((h) => ({
                 depth: parseInt(h.tagName.substring(1)),
                 slug: h.id,
-                text: (h.textContent || "").replace(/#+\s*$/, ""),
+                text: (h.textContent || "").replace(/#+\s*$/, "").trim(),
             }));
     }
 

@@ -118,7 +118,7 @@ const jsonLd = {
     lang={entry.data.lang}
     setOGTypeArticle={true}
     postSlug={entry.id}
-    headings={headings}
+    headings={isEncrypted ? [] : headings}
 >
     <script
         is:inline

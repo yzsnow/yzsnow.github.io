@@ -1,13 +1,46 @@
 /**
  * Markdown 相关交互逻辑
- * 包括代码块复制和折叠功能
+ * 包括代码块复制、折叠功能，以及文章内链接新标签页兜底处理
  * 使用事件委托，确保在 Swup 无刷新跳转后依然有效
  */
 
+const NON_NEW_TAB_PROTOCOLS = /^(mailto:|tel:|sms:|javascript:|data:|blob:)/i;
+
+/**
+ * 为文章正文内（含原始 HTML <a> 标签或解密后内容）的非锚点链接补全 target="_blank" 与安全 rel
+ */
+export function enhanceMarkdownLinks(root: ParentNode = document) {
+    if (typeof document === "undefined") return;
+    const links = root.querySelectorAll<HTMLAnchorElement>(".custom-md a[href]");
+    links.forEach((link) => {
+        if (link.classList.contains("anchor")) return;
+        const href = (link.getAttribute("href") || "").trim();
+        if (!href || href.startsWith("#") || NON_NEW_TAB_PROTOCOLS.test(href)) return;
+
+        if (!link.hasAttribute("target")) {
+            link.setAttribute("target", "_blank");
+        }
+        if (link.getAttribute("target") === "_blank") {
+            const relSet = new Set(
+                (link.getAttribute("rel") || "")
+                    .split(/\s+/)
+                    .filter(Boolean),
+            );
+            relSet.add("noopener");
+            relSet.add("noreferrer");
+            link.setAttribute("rel", Array.from(relSet).join(" "));
+        }
+    });
+}
+
+let markdownActionsInitialized = false;
+
 export function initMarkdownActions() {
     if (typeof document === "undefined") return;
-    // 移除旧的监听器（如果有），防止重复绑定
-    // 注意：由于使用的是匿名函数且通常在页面加载时只运行一次，在 Swup 环境下只要这个脚本在主布局中加载，它就只会运行一次。
+    enhanceMarkdownLinks();
+    if (markdownActionsInitialized) return;
+    markdownActionsInitialized = true;
+    window.addEventListener("content-decrypted", () => enhanceMarkdownLinks());
     document.addEventListener("click", function (e: MouseEvent) {
         const target = e.target as Element | null;
         if (!target) return;

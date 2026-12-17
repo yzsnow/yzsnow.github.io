@@ -301,8 +301,6 @@ const { enabled: analyticsEnabled, code: analyticsCode } = getAnalyticsConfig();
     :root {
         --main-content-top: var(--main-panel-top-default);
         --top-row-height: calc(var(--main-content-top) - var(--navbar-gap));
-        --sidebar-top: var(--sidebar-top);
-        --sidebar-spacing: var(--sidebar-spacing);
     }
     /* Banner mode overrides */
     body.enable-banner {
@@ -354,7 +352,7 @@ import { pathsEqual, url } from "@utils/url";
 import { initWallpaperMode } from "@utils/wallpaper";
 import { initTheme } from "@utils/theme";
 import { initHue } from "@utils/hue";
-import { initMarkdownActions } from "@/utils/markdown";
+import { initMarkdownActions, enhanceMarkdownLinks } from "@/utils/markdown";
 import { initFancybox, cleanupFancybox } from "@utils/fancybox";
 import { loadAndInitTranslate } from "@utils/language";
 import { setupParticleEffects } from "@/utils/particle";
@@ -385,7 +383,8 @@ const setup = () => {
                 el.classList.add('pause-swup-transition');
             }
         });
-        // Refresh article view & like stats for newly rendered page
+        // Refresh article view & like stats and ensure markdown links open in new tab
+        enhanceMarkdownLinks();
         initPostInteraction();
     })
     window.swup.hooks.on('visit:start', (visit: {to: {url: string}}) => {
