@@ -95,6 +95,24 @@ struct UploadResult {
     markdown: String,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ImportedMarkdown {
+    file_name: String,
+    slug: String,
+    title: String,
+    published: String,
+    description: String,
+    category: String,
+    tags: Vec<String>,
+    cover: String,
+    pinned: bool,
+    draft: bool,
+    body: String,
+    copied_images: usize,
+    missing_images: Vec<String>,
+}
+
 #[derive(Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct SiteSettings {
@@ -930,6 +948,400 @@ fn delete_post(slug: String, state: State<'_, AppState>) -> Result<(), String> {
     Ok(())
 }
 
+fn sanitize_asset_segment(input: &str) -> String {
+    let mut out = String::new();
+    for ch in input.trim().chars() {
+        if matches!(ch, '<' | '>' | ':' | '"' | '/' | '\\' | '|' | '?' | '*') || ch.is_control() {
+            out.push('-');
+        } else if ch.is_whitespace() {
+            out.push('-');
+        } else {
+            out.push(ch);
+        }
+    }
+    let trimmed = out.trim_matches(['-', '.']);
+    if trimmed.is_empty() {
+        format!("post-{}", Local::now().format("%Y%m%d%H%M%S"))
+    } else {
+        trimmed.to_string()
+    }
+}
+
+fn is_external_or_site_asset(raw: &str) -> bool {
+    let lower = raw.trim().to_lowercase();
+    lower.is_empty()
+        || lower.starts_with("http://")
+        || lower.starts_with("https://")
+        || lower.starts_with("data:")
+        || lower.starts_with("blob:")
+        || lower.starts_with("twilight:")
+        || lower.starts_with("//")
+        || lower.starts_with("/assets/")
+}
+
+fn resolve_local_image_source(md_dir: &Path, base_name: &str, raw_ref: &str) -> Option<PathBuf> {
+    let mut cleaned = raw_ref.trim().trim_matches(['<', '>']).trim().to_string();
+    if let Some(rest) = cleaned.strip_prefix("file:///") {
+        cleaned = rest.to_string();
+    } else if let Some(rest) = cleaned.strip_prefix("file://") {
+        cleaned = rest.to_string();
+    }
+    if let Some((before_q, _)) = cleaned.split_once('?') {
+        cleaned = before_q.to_string();
+    }
+    if let Some((before_h, _)) = cleaned.split_once('#') {
+        cleaned = before_h.to_string();
+    }
+    let decoded = percent_decode_path(&cleaned);
+    let normalized = decoded.replace('/', std::path::MAIN_SEPARATOR_STR);
+    let direct = PathBuf::from(&normalized);
+    if direct.is_absolute() && direct.is_file() {
+        return Some(direct);
+    }
+
+    let rel_clean = normalized
+        .trim_start_matches(".\\")
+        .trim_start_matches("./");
+    let candidates = [
+        md_dir.join(rel_clean),
+        md_dir.join(format!("{base_name}.assets")).join(rel_clean),
+        md_dir.join("assets").join(rel_clean),
+        md_dir.join("images").join(rel_clean),
+    ];
+    for cand in candidates {
+        if cand.is_file() {
+            return Some(cand);
+        }
+    }
+    None
+}
+
+struct ImageImportCtx<'a> {
+    md_dir: &'a Path,
+    base_name: &'a str,
+    dest_dir: PathBuf,
+    url_prefix: String,
+    copied_map: std::collections::HashMap<PathBuf, String>,
+    used_names: std::collections::HashSet<String>,
+    copied_count: usize,
+    missing: Vec<String>,
+}
+
+impl<'a> ImageImportCtx<'a> {
+    fn import_ref(&mut self, raw_ref: &str) -> Option<String> {
+        let trimmed = raw_ref.trim();
+        if is_external_or_site_asset(trimmed) {
+            return None;
+        }
+        let Some(src_path) = resolve_local_image_source(self.md_dir, self.base_name, trimmed) else {
+            if !self.missing.iter().any(|m| m == trimmed) {
+                self.missing.push(trimmed.to_string());
+            }
+            return None;
+        };
+        let canonical = fs::canonicalize(&src_path).unwrap_or_else(|_| src_path.clone());
+        if let Some(existing_url) = self.copied_map.get(&canonical) {
+            return Some(existing_url.clone());
+        }
+
+        if fs::create_dir_all(&self.dest_dir).is_err() {
+            return None;
+        }
+
+        let orig_stem = src_path
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .map(sanitize_asset_segment)
+            .unwrap_or_else(|| "image".to_string());
+        let orig_ext = src_path
+            .extension()
+            .and_then(|s| s.to_str())
+            .map(|e| e.to_lowercase())
+            .filter(|e| !e.is_empty())
+            .unwrap_or_else(|| "png".to_string());
+
+        let mut candidate_name = format!("{orig_stem}.{orig_ext}");
+        let mut suffix = 2usize;
+        while self.used_names.contains(&candidate_name.to_lowercase()) {
+            candidate_name = format!("{orig_stem}-{suffix}.{orig_ext}");
+            suffix += 1;
+        }
+        let dest_path = self.dest_dir.join(&candidate_name);
+        if fs::copy(&src_path, &dest_path).is_err() {
+            return None;
+        }
+        self.used_names.insert(candidate_name.to_lowercase());
+        let public_url = format!("{}/{}", self.url_prefix, candidate_name);
+        self.copied_map.insert(canonical, public_url.clone());
+        self.copied_count += 1;
+        Some(public_url)
+    }
+}
+
+fn split_md_dest_and_title(inner: &str) -> (&str, &str) {
+    let trimmed = inner.trim();
+    if let Some(rest) = trimmed.strip_prefix('<') {
+        if let Some(end_angle) = rest.find('>') {
+            let dest = &rest[..end_angle];
+            let tail = &rest[end_angle + 1..];
+            return (dest, tail);
+        }
+    }
+    // 查找空格后跟着标题引号或纯空格分隔
+    let bytes = trimmed.as_bytes();
+    for (idx, &b) in bytes.iter().enumerate() {
+        if b == b' ' || b == b'\t' {
+            let tail = trimmed[idx..].trim_start();
+            if tail.starts_with('"') || tail.starts_with('\'') || tail.starts_with('(') {
+                return (&trimmed[..idx], &trimmed[idx..]);
+            }
+        }
+    }
+    (trimmed, "")
+}
+
+fn rewrite_markdown_local_images(body: &str, ctx: &mut ImageImportCtx<'_>) -> String {
+    // Pass 1: Markdown ![alt](...) 与 Obsidian ![[...]]
+    let mut pass1 = String::with_capacity(body.len());
+    let mut i = 0;
+    let bytes = body.as_bytes();
+    while i < bytes.len() {
+        // Obsidian wikilink image: ![[file.png|alias]]
+        if body[i..].starts_with("![[") {
+            if let Some(rel_end) = body[i + 3..].find("]]") {
+                let inner = &body[i + 3..i + 3 + rel_end];
+                let (target, alias) = match inner.split_once('|') {
+                    Some((t, a)) => (t.trim(), a.trim()),
+                    None => (inner.trim(), ""),
+                };
+                if let Some(new_url) = ctx.import_ref(target) {
+                    let alt = if alias.is_empty() {
+                        Path::new(target)
+                            .file_stem()
+                            .and_then(|s| s.to_str())
+                            .unwrap_or("image")
+                    } else {
+                        alias
+                    };
+                    pass1.push_str(&format!("![{alt}]({new_url})"));
+                    i += 3 + rel_end + 2;
+                    continue;
+                }
+            }
+        }
+
+        // Standard Markdown image: ![alt](target "title")
+        if body[i..].starts_with("![") {
+            // Find matching ']'
+            let mut j = i + 2;
+            let mut found_bracket = None;
+            while j < bytes.len() {
+                if bytes[j] == b'\\' && j + 1 < bytes.len() {
+                    j += 2;
+                    continue;
+                }
+                if bytes[j] == b']' {
+                    found_bracket = Some(j);
+                    break;
+                }
+                if bytes[j] == b'\n' {
+                    break;
+                }
+                j += 1;
+            }
+            if let Some(close_b) = found_bracket {
+                if close_b + 1 < bytes.len() && bytes[close_b + 1] == b'(' {
+                    let mut k = close_b + 2;
+                    let mut depth = 1i32;
+                    let mut in_angle = false;
+                    let mut found_paren = None;
+                    while k < bytes.len() {
+                        match bytes[k] {
+                            b'\\' if k + 1 < bytes.len() => {
+                                k += 2;
+                                continue;
+                            }
+                            b'<' if k == close_b + 2 => in_angle = true,
+                            b'>' if in_angle => in_angle = false,
+                            b'(' if !in_angle => depth += 1,
+                            b')' if !in_angle => {
+                                depth -= 1;
+                                if depth == 0 {
+                                    found_paren = Some(k);
+                                    break;
+                                }
+                            }
+                            b'\n' => break,
+                            _ => {}
+                        }
+                        k += 1;
+                    }
+                    if let Some(close_p) = found_paren {
+                        let alt = &body[i + 2..close_b];
+                        let inner = &body[close_b + 2..close_p];
+                        let (dest, tail) = split_md_dest_and_title(inner);
+                        if let Some(new_url) = ctx.import_ref(dest) {
+                            pass1.push_str(&format!("![{alt}]({new_url}{tail})"));
+                            i = close_p + 1;
+                            continue;
+                        }
+                    }
+                }
+            }
+        }
+
+        let ch = body[i..].chars().next().unwrap();
+        pass1.push(ch);
+        i += ch.len_utf8();
+    }
+
+    // Pass 2: HTML <img ... src="..." ...>（纯 ASCII 大小写无关扫描，避免 Unicode to_lowercase 字节偏移错位）
+    let mut out = String::with_capacity(pass1.len());
+    let mut pos = 0;
+    let p_bytes = pass1.as_bytes();
+    while pos < p_bytes.len() {
+        if pos + 4 <= p_bytes.len() && p_bytes[pos..pos + 4].eq_ignore_ascii_case(b"<img") {
+            let after_tag = pos + 4;
+            let next_ok = p_bytes
+                .get(after_tag)
+                .map(|b| b.is_ascii_whitespace() || *b == b'/' || *b == b'>')
+                .unwrap_or(false);
+            if next_ok {
+                if let Some(gt_rel) = pass1[after_tag..].find('>') {
+                    let tag_end = after_tag + gt_rel + 1;
+                    let tag_slice = &pass1[pos..tag_end];
+                    let tag_bytes = tag_slice.as_bytes();
+                    let src_pos = tag_bytes
+                        .windows(4)
+                        .position(|w| w.eq_ignore_ascii_case(b"src="));
+                    if let Some(sp) = src_pos {
+                        let val_start = sp + 4;
+                        let rest = &tag_slice[val_start..];
+                        let quote = rest.as_bytes().first().copied();
+                        if quote == Some(b'"') || quote == Some(b'\'') {
+                            let q_char = quote.unwrap() as char;
+                            if let Some(end_q) = rest[1..].find(q_char) {
+                                let raw_src = &rest[1..1 + end_q];
+                                if let Some(new_url) = ctx.import_ref(raw_src) {
+                                    out.push_str(&tag_slice[..val_start + 1]);
+                                    out.push_str(&new_url);
+                                    out.push_str(&rest[1 + end_q..]);
+                                    pos = tag_end;
+                                    continue;
+                                }
+                            }
+                        }
+                    }
+                    out.push_str(tag_slice);
+                    pos = tag_end;
+                    continue;
+                }
+            }
+        }
+        let ch = pass1[pos..].chars().next().unwrap();
+        out.push(ch);
+        pos += ch.len_utf8();
+    }
+    out
+}
+
+#[tauri::command]
+fn import_local_markdown(state: State<'_, AppState>) -> Result<Option<ImportedMarkdown>, String> {
+    let picked = rfd::FileDialog::new()
+        .set_title("选择要导入的本地 Markdown 文件")
+        .add_filter("Markdown 文件", &["md", "mdx", "markdown", "txt"])
+        .pick_file();
+
+    let Some(md_path) = picked else {
+        return Ok(None);
+    };
+
+    let raw_bytes = fs::read_to_string(&md_path).map_err(|e| format!("读取文件失败: {e}"))?;
+    let raw = raw_bytes.trim_start_matches('\u{feff}');
+    let file_name = md_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("imported.md")
+        .to_string();
+    let base_name = md_path
+        .file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("imported")
+        .to_string();
+    let md_dir = md_path.parent().unwrap_or_else(|| Path::new("."));
+
+    let (fm, raw_body) = parse_frontmatter(raw);
+    let title_fm = yaml_get_str(&fm, "title");
+    let title = if title_fm.trim().is_empty() {
+        base_name.clone()
+    } else {
+        title_fm
+    };
+    let published_raw = yaml_get_str(&fm, "published");
+    let published = if published_raw.trim().is_empty() {
+        today_str()
+    } else {
+        format_date_str(Some(&published_raw))
+    };
+    let description = yaml_get_str(&fm, "description");
+    let category_fm = yaml_get_str(&fm, "category");
+    let category = if category_fm.trim().is_empty() {
+        "随笔".to_string()
+    } else {
+        category_fm
+    };
+    let tags = yaml_get_tags(&fm);
+    let mut cover = yaml_get_str(&fm, "cover");
+    let pinned = yaml_get_bool(&fm, "pinned");
+    let draft = yaml_get_bool(&fm, "draft");
+
+    let root = state.workspace.lock().unwrap().clone();
+    let asset_folder = sanitize_asset_segment(&base_name);
+    let dest_dir = root
+        .join("public")
+        .join("assets")
+        .join("images")
+        .join("posts")
+        .join(&asset_folder);
+    let url_prefix = format!("/assets/images/posts/{asset_folder}");
+
+    let mut ctx = ImageImportCtx {
+        md_dir,
+        base_name: &base_name,
+        dest_dir,
+        url_prefix,
+        copied_map: std::collections::HashMap::new(),
+        used_names: std::collections::HashSet::new(),
+        copied_count: 0,
+        missing: Vec::new(),
+    };
+
+    if !cover.trim().is_empty() {
+        if let Some(new_cover) = ctx.import_ref(&cover) {
+            cover = new_cover;
+        }
+    }
+
+    let rewritten_body = rewrite_markdown_local_images(&raw_body, &mut ctx);
+    let slug = sanitize_slug(&format!("{base_name}.md"));
+
+    Ok(Some(ImportedMarkdown {
+        file_name,
+        slug,
+        title,
+        published,
+        description,
+        category,
+        tags,
+        cover,
+        pinned,
+        draft,
+        body: rewritten_body,
+        copied_images: ctx.copied_count,
+        missing_images: ctx.missing,
+    }))
+}
+
 #[tauri::command]
 fn render_markdown(markdown: String, strip_frontmatter: Option<bool>) -> String {
     render_markdown_with_anchors(&markdown, strip_frontmatter.unwrap_or(false))
@@ -1655,6 +2067,7 @@ pub fn run() {
             get_post,
             save_post,
             delete_post,
+            import_local_markdown,
             reorder_posts,
             render_markdown,
             upload_image,

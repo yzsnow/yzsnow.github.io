@@ -87,16 +87,45 @@
             .replace(/"/g, "&quot;");
     }
 
+    function safeEncodePath(p) {
+        try {
+            return encodeURI(decodeURI(p));
+        } catch {
+            return encodeURI(p);
+        }
+    }
+
     function assetUrl(url) {
         if (!url) return "";
         if (/^https?:\/\//i.test(url) || url.startsWith("data:")) return url;
-        if (url.startsWith("/assets/")) return `http://twilight.localhost${encodeURI(url)}`;
-        if (url.startsWith("assets/")) return `http://twilight.localhost/${encodeURI(url)}`;
+        if (url.startsWith("/assets/")) return `http://twilight.localhost${safeEncodePath(url)}`;
+        if (url.startsWith("assets/")) return `http://twilight.localhost/${safeEncodePath(url)}`;
         return url;
     }
 
-    function rewritePreviewAssets(html) {
-        return html.replace(/src=(["'])\/(assets\/[^"']+)\1/g, (_, q, p) => `src=${q}http://twilight.localhost/${encodeURI(p)}${q}`);
+    function getCurrentPostContentDir() {
+        const slug = (currentOriginalSlug || $("fSlug")?.value || "").trim().replace(/\\/g, "/");
+        const idx = slug.lastIndexOf("/");
+        if (idx > 0) {
+            return `posts/${slug.slice(0, idx)}`;
+        }
+        return "posts";
+    }
+
+    function rewritePreviewAssets(html, contentBaseDir = "") {
+        return html.replace(/src=(["'])([^"']+)\1/g, (full, q, rawSrc) => {
+            const src = rawSrc.trim();
+            if (!src || /^(https?:|data:|blob:|twilight:|\/\/)/i.test(src)) return full;
+            if (src.startsWith("/")) {
+                return `src=${q}http://twilight.localhost${safeEncodePath(src)}${q}`;
+            }
+            if (contentBaseDir) {
+                const cleanRel = src.replace(/^\.\//, "").replace(/\\/g, "/");
+                const prefix = contentBaseDir === "." ? "" : `${contentBaseDir.replace(/\/+$/, "")}/`;
+                return `src=${q}http://twilight.localhost/__content__/${safeEncodePath(prefix + cleanRel)}${q}`;
+            }
+            return full;
+        });
     }
 
     // 亮暗主题切换
@@ -587,7 +616,7 @@
         const markdown = $("fBody").value;
         try {
             const html = await invoke("render_markdown", { markdown, stripFrontmatter: false });
-            postSync.applyPreviewHtml(html ? rewritePreviewAssets(html) : "", { immediate });
+            postSync.applyPreviewHtml(html ? rewritePreviewAssets(html, getCurrentPostContentDir()) : "", { immediate });
         } catch (err) {
             console.error(err);
         }
@@ -657,32 +686,38 @@
         }
     });
 
-    $("importMdBtn").addEventListener("click", () => $("importMdInput").click());
-    $("importMdInput").addEventListener("change", async (e) => {
-        const file = e.target.files[0];
-        if (!file) return;
-        const text = await file.text();
-        resetNewPost();
-        const match = text.match(/^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/);
-        const baseName = file.name.replace(/\.(md|mdx|txt)$/i, "");
-        $("fSlug").value = `${baseName}.md`;
-        $("fTitle").value = baseName;
-        if (match) {
-            $("fBody").value = match[2];
-            const titleM = match[1].match(/title:\s*["']?(.+?)["']?\s*$/m);
-            if (titleM) $("fTitle").value = titleM[1];
-            const descM = match[1].match(/description:\s*["']?(.+?)["']?\s*$/m);
-            if (descM) $("fDesc").value = descM[1];
-            const catM = match[1].match(/category:\s*["']?(.+?)["']?\s*$/m);
-            if (catM) $("fCategory").value = catM[1];
-        } else {
-            $("fBody").value = text;
+    $("importMdBtn").addEventListener("click", async () => {
+        try {
+            const imported = await invoke("import_local_markdown");
+            if (!imported) return;
+            resetNewPost();
+            $("fSlug").value = imported.slug;
+            $("fTitle").value = imported.title;
+            $("fPublished").value = imported.published || todayStr();
+            $("fCategory").value = imported.category || "随笔";
+            $("fTags").value = (imported.tags || []).join(", ");
+            $("fCover").value = imported.cover || "";
+            $("fDesc").value = imported.description || "";
+            $("fPinned").checked = Boolean(imported.pinned);
+            $("fDraft").checked = Boolean(imported.draft);
+            $("fBody").value = imported.body || "";
+            setDirty("posts", true);
+            renderPostTaxQuickPicks();
+            updateWordStats();
+            await updatePreview(true);
+
+            const copied = imported.copiedImages || 0;
+            const missing = imported.missingImages || [];
+            if (missing.length > 0) {
+                showToast(`已导入 ${imported.fileName}（迁移 ${copied} 张图，另有 ${missing.length} 张本地图未找到）`);
+            } else if (copied > 0) {
+                showToast(`已导入 ${imported.fileName}，并自动迁移 ${copied} 张本地图片！`);
+            } else {
+                showToast(`已导入 ${imported.fileName}，检查后保存即可`);
+            }
+        } catch (err) {
+            showToast(`导入失败：${err}`);
         }
-        setDirty("posts", true);
-        updateWordStats();
-        updatePreview(true);
-        showToast(`已导入 ${file.name}，检查后保存即可`);
-        e.target.value = "";
     });
 
     $("uploadImgBtn").addEventListener("click", () => $("uploadImgInput").click());
@@ -752,7 +787,7 @@
         const markdown = $("sAboutMd").value || "";
         try {
             const html = await invoke("render_markdown", { markdown, stripFrontmatter: true });
-            aboutSync.applyPreviewHtml(html ? rewritePreviewAssets(html) : "", { immediate });
+            aboutSync.applyPreviewHtml(html ? rewritePreviewAssets(html, ".") : "", { immediate });
         } catch (err) {
             console.error(err);
         }
