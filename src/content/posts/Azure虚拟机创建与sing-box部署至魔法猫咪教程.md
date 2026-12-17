@@ -2,8 +2,10 @@
 title: Azure虚拟机创建与sing-box部署至魔法猫咪教程
 published: 2026-12-17
 description: ''
-tags: []
-category: 随笔
+tags:
+- 教程
+- 网络
+category: 技术
 cover: /assets/images/uploads/1797495599135-b09fcbbac892e7da3ef7b8437f6a278a.jpg
 pinned: false
 draft: false
