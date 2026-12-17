@@ -1,7 +1,7 @@
 ---
 title: Azure虚拟机创建与sing-box部署至魔法猫咪教程
 published: 2026-12-17
-description: ''
+description: 订阅和使用AI往往需要稳定的纯净IP，本教程会解决这个问题，如有家宽需求文章无法解决。
 tags:
 - 教程
 - 网络
@@ -11,7 +11,7 @@ pinned: false
 draft: false
 ---
 
-# Azure虚拟机创建与sing-box部署至魔法猫咪教程
+# 写在前面
 
 > 目标：用 Azure for Students 学生订阅创建一台几乎免费的 Ubuntu 虚拟机，在其上通过 `233boy/sing-box` 一键脚本部署 **VLESS-REALITY** 节点，再通过 [VLESS 转 Clash / Mihomo 免费在线转换器](https://shipengtao.com/zh/tools/vless-to-clash/) 转为 YAML 配置文件并导入 Clash 客户端。
 >
