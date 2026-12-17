@@ -11,6 +11,8 @@
     let currentSiteUrl = "https://yzsnow.github.io/";
     let currentActionsUrl = "https://github.com/yzsnow/yzsnow.github.io/actions";
     let devServerRunning = false;
+    let devServerReady = false;
+    let devPollTimer = null;
 
     const SVG_SUN = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>';
     const SVG_MOON = '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
@@ -177,13 +179,40 @@
 
     async function syncDevServerStatus() {
         const st = await invoke("get_dev_server_status");
-        devServerRunning = st.running;
+        devServerRunning = Boolean(st.running);
+        devServerReady = Boolean(st.ready);
         const btn = $("toggleDevServerBtn");
         btn.classList.toggle("running", devServerRunning);
         $("devServerIcon").innerHTML = devServerRunning ? SVG_STOP : SVG_PLAY;
-        btn.title = devServerRunning
-            ? "本地 Astro 预览服务运行中，点击停止"
-            : "启动本地 Astro 预览服务 (127.0.0.1:4321)";
+        btn.title = devServerReady
+            ? "本地预览服务运行中 (127.0.0.1:4321)，点击停止"
+            : devServerRunning
+                ? "本地预览服务正在启动中，请稍候..."
+                : "启动本地 Astro 预览服务 (127.0.0.1:4321)";
+        return st;
+    }
+
+    function waitForDevServerReady({ openWhenReady = false, onReady = null } = {}) {
+        clearInterval(devPollTimer);
+        let attempts = 0;
+        devPollTimer = setInterval(async () => {
+            attempts += 1;
+            const st = await syncDevServerStatus();
+            if (st.ready) {
+                clearInterval(devPollTimer);
+                devPollTimer = null;
+                showToast("✅ 本地预览服务已就绪 (127.0.0.1:4321)");
+                if (openWhenReady) {
+                    invoke("open_external", { target: "http://127.0.0.1:4321/" });
+                }
+                if (typeof onReady === "function") onReady();
+            } else if (!st.running || attempts >= 45) {
+                clearInterval(devPollTimer);
+                devPollTimer = null;
+                if (!st.running) showToast("本地预览服务启动中断，请检查终端配置");
+                else showToast("本地预览启动耗时较长，请稍后手动刷新 127.0.0.1:4321");
+            }
+        }, 1000);
     }
 
     const contentCenter = window.initContentCenter({
@@ -202,6 +231,7 @@
         assetUrl,
         uploadImageFile,
         syncDevServerStatus,
+        waitForDevServerReady,
         setDirty,
         onConfigSaved: async () => {},
     });
@@ -239,19 +269,45 @@
     $("toggleDevServerBtn").addEventListener("click", async () => {
         try {
             if (devServerRunning) {
+                clearInterval(devPollTimer);
+                devPollTimer = null;
                 await invoke("stop_dev_server");
                 showToast("已停止本地 Astro 预览服务");
+                await syncDevServerStatus();
             } else {
-                await invoke("start_dev_server");
-                showToast("正在启动本地预览 (127.0.0.1:4321)，约 3~5 秒后可打开");
+                const st = await invoke("start_dev_server");
+                await syncDevServerStatus();
+                if (st.ready) {
+                    showToast("✅ 本地预览服务已就绪 (127.0.0.1:4321)");
+                } else {
+                    showToast("正在启动本地预览 (127.0.0.1:4321)，首次约 15~25 秒，就绪后将提示...");
+                    waitForDevServerReady();
+                }
             }
-            await syncDevServerStatus();
         } catch (err) {
             showToast(`操作失败：${err}`);
         }
     });
 
-    $("openLocalPreviewBtn").addEventListener("click", () => invoke("open_external", { target: "http://127.0.0.1:4321/" }));
+    $("openLocalPreviewBtn").addEventListener("click", async () => {
+        try {
+            const st = await syncDevServerStatus();
+            if (st.ready) {
+                await invoke("open_external", { target: "http://127.0.0.1:4321/" });
+                return;
+            }
+            if (!st.running) {
+                await invoke("start_dev_server");
+                await syncDevServerStatus();
+                showToast("正在自动启动本地预览服务，就绪后会自动打开浏览器（约 15~25 秒）...");
+            } else {
+                showToast("本地预览服务启动中，就绪后会自动打开浏览器...");
+            }
+            waitForDevServerReady({ openWhenReady: true });
+        } catch (err) {
+            showToast(`打开本地预览失败：${err}`);
+        }
+    });
     $("openOnlineBlogBtn").addEventListener("click", () => invoke("open_external", { target: currentSiteUrl }));
     $("openActionsBtn").addEventListener("click", () => invoke("open_external", { target: currentActionsUrl }));
 

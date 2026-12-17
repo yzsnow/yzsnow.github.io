@@ -6,7 +6,7 @@
  * - 卡片宽度、页脚快捷模板等去代码化简化控件
  */
 window.initPageStudio = function initPageStudio(ctx) {
-    const { invoke, showToast, escapeHtml, assetUrl, uploadImageFile, syncDevServerStatus, setDirty, onConfigSaved } = ctx;
+    const { invoke, showToast, escapeHtml, assetUrl, uploadImageFile, syncDevServerStatus, waitForDevServerReady, setDirty, onConfigSaved } = ctx;
     const $ = (id) => document.getElementById(id);
 
     let cfg = null;
@@ -187,7 +187,7 @@ window.initPageStudio = function initPageStudio(ctx) {
     });
 
     document.querySelectorAll("[data-preview-mode]").forEach((btn) => {
-        btn.addEventListener("click", () => {
+        btn.addEventListener("click", async () => {
             previewMode = btn.dataset.previewMode;
             document.querySelectorAll("[data-preview-mode]").forEach((b) =>
                 b.classList.toggle("active", b === btn)
@@ -195,8 +195,25 @@ window.initPageStudio = function initPageStudio(ctx) {
             $("mockupBrowser").style.display = previewMode === "mockup" ? "block" : "none";
             $("realIframeWrap").style.display = previewMode === "real" ? "flex" : "none";
             $("realRouteBar").style.display = previewMode === "real" ? "flex" : "none";
-            if (previewMode === "real") refreshRealIframe();
-            else renderMockup();
+            if (previewMode === "real") {
+                const st = await syncDevServerStatus();
+                if (st.ready) {
+                    refreshRealIframe();
+                } else {
+                    if (!st.running) {
+                        await invoke("start_dev_server");
+                        await syncDevServerStatus();
+                        showToast("正在启动真实站点预览服务，就绪后自动加载（约 15~25 秒）...");
+                    } else {
+                        showToast("本地预览服务启动中，就绪后将自动加载页面...");
+                    }
+                    if (waitForDevServerReady) {
+                        waitForDevServerReady({ onReady: refreshRealIframe });
+                    }
+                }
+            } else {
+                renderMockup();
+            }
         });
     });
 

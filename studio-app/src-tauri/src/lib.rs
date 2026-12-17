@@ -166,6 +166,7 @@ struct PublishResult {
 #[serde(rename_all = "camelCase")]
 struct DevServerStatus {
     running: bool,
+    ready: bool,
     url: String,
 }
 
@@ -1904,10 +1905,21 @@ async fn publish_blog(
     .map_err(|e| e.to_string())
 }
 
+fn is_dev_server_ready() -> bool {
+    if let Ok(addr) = "127.0.0.1:4321".parse::<std::net::SocketAddr>() {
+        return std::net::TcpStream::connect_timeout(
+            &addr,
+            std::time::Duration::from_millis(250),
+        )
+        .is_ok();
+    }
+    false
+}
+
 #[tauri::command]
 fn get_dev_server_status(state: State<'_, AppState>) -> DevServerStatus {
     let mut guard = state.dev_server.lock().unwrap();
-    let running = if let Some(child) = guard.as_mut() {
+    let proc_running = if let Some(child) = guard.as_mut() {
         match child.try_wait() {
             Ok(Some(_)) => {
                 *guard = None;
@@ -1919,27 +1931,37 @@ fn get_dev_server_status(state: State<'_, AppState>) -> DevServerStatus {
     } else {
         false
     };
+    let ready = is_dev_server_ready();
     DevServerStatus {
-        running,
+        running: proc_running || ready,
+        ready,
         url: "http://127.0.0.1:4321/".into(),
     }
 }
 
 #[tauri::command]
 fn start_dev_server(state: State<'_, AppState>) -> Result<DevServerStatus, String> {
+    if is_dev_server_ready() {
+        return Ok(DevServerStatus {
+            running: true,
+            ready: true,
+            url: "http://127.0.0.1:4321/".into(),
+        });
+    }
     let root = state.workspace.lock().unwrap().clone();
     let mut guard = state.dev_server.lock().unwrap();
     if let Some(child) = guard.as_mut() {
         if matches!(child.try_wait(), Ok(None)) {
             return Ok(DevServerStatus {
                 running: true,
+                ready: false,
                 url: "http://127.0.0.1:4321/".into(),
             });
         }
     }
 
     let mut cmd = new_command("cmd");
-    cmd.args(["/C", "pnpm dev"])
+    cmd.args(["/C", "pnpm dev --host 127.0.0.1 --port 4321"])
         .current_dir(&root)
         .env("ASTRO_TELEMETRY_DISABLED", "1")
         .stdout(Stdio::null())
@@ -1951,6 +1973,7 @@ fn start_dev_server(state: State<'_, AppState>) -> Result<DevServerStatus, Strin
 
     Ok(DevServerStatus {
         running: true,
+        ready: false,
         url: "http://127.0.0.1:4321/".into(),
     })
 }
@@ -1961,6 +1984,7 @@ fn stop_dev_server(state: State<'_, AppState>) -> DevServerStatus {
     kill_dev_server_inner(&mut guard);
     DevServerStatus {
         running: false,
+        ready: false,
         url: "http://127.0.0.1:4321/".into(),
     }
 }

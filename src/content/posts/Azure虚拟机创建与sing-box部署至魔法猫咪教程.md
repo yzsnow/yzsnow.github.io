@@ -2,10 +2,9 @@
 title: Azure虚拟机创建与sing-box部署至魔法猫咪教程
 published: 2026-12-17
 description: ''
-tags:
-- 教程
-- 网络
-category: 技术
+tags: []
+category: 随笔
+cover: /assets/images/uploads/1797495599135-b09fcbbac892e7da3ef7b8437f6a278a.jpg
 pinned: false
 draft: false
 ---
@@ -15,6 +14,8 @@ draft: false
 > 目标：用 Azure for Students 学生订阅创建一台几乎免费的 Ubuntu 虚拟机，在其上通过 `233boy/sing-box` 一键脚本部署 **VLESS-REALITY** 节点，再通过 [VLESS 转 Clash / Mihomo 免费在线转换器](https://shipengtao.com/zh/tools/vless-to-clash/) 转为 YAML 配置文件并导入 Clash 客户端。
 >
 > 前提：已开通 **Azure for Students** 学生订阅，本文不讲学生认证过程，具体可参考：[学生福利白嫖之路 —— 申请 Azure 学生订阅 - Qzink's Blog](https://blog.qzink.me/posts/学生福利白嫖之路-申请Azure学生订阅/)
+>
+> **免责与合规声明**：本教程及所涉及的配置方法仅用于**学术交流、技术研究、学习测试**等正当用途。请严格遵守**相关法律法规**及云服务商使用条款，切勿将相关技术用于任何违法违规行为；因不当使用造成的一切后果均由使用者自行承担。
 
 ---
 
@@ -49,9 +50,9 @@ draft: false
 | 大小 | **Standard B2ats v2**（2 vCPU，1 GiB 内存） | 点「查看所有大小」搜 `B2ats`，确认显示「有资格免费试用服务」 |
 | 身份验证与用户名 | **SSH 公钥** / `azureuser` | 新建密钥对时会在创建环节下载 `.pem` 私钥，**务必保存好** |
 
-![基本信息上半部分：订阅、资源组、区域与可用区 3](/assets/images/posts/sing-box部署VLESS-REALITY与Clash导入教程/01-basic-top.png)
+![基本信息上半部分：订阅、资源组、区域与可用区 3](/assets/images/posts/Azure虚拟机创建与sing-box部署至魔法猫咪教程/01-basic-top.png)
 
-![基本信息下半部分：大小 B2ats v2 与 SSH 公钥](/assets/images/posts/sing-box部署VLESS-REALITY与Clash导入教程/02-basic-size-ssh.png)
+![基本信息下半部分：大小 B2ats v2 与 SSH 公钥](/assets/images/posts/Azure虚拟机创建与sing-box部署至魔法猫咪教程/02-basic-size-ssh.png)
 
 **② 磁盘页签**
 
@@ -60,7 +61,7 @@ draft: false
 | OS 磁盘类型与大小 | `Premium SSD（本地冗余存储）` + **64 GiB（P6）** | ★ 必须选 P6 才走免费额度（30 GiB P4 反而收费） |
 | 删除时随虚拟机一起删除 | 勾选 | 删机时不留残留磁盘扣费；数据磁盘不添加 |
 
-![检查页中的磁盘与网络摘要：64 GiB 高级 SSD、加速网络开](/assets/images/posts/sing-box部署VLESS-REALITY与Clash导入教程/03-disk-summary.png)
+![检查页中的磁盘与网络摘要：64 GiB 高级 SSD、加速网络开](/assets/images/posts/Azure虚拟机创建与sing-box部署至魔法猫咪教程/03-disk-summary.png)
 
 **③ 网络页签**
 
@@ -70,14 +71,14 @@ draft: false
 | 公共入站端口 | 允许所选端口，先勾选 **SSH (22)** | 代理端口等部署完再按第三节放行 |
 | 加速网络 | **开** | ★ 代理场景建议开启，网络更快更稳 |
 
-![网络页签：虚拟网络、公共 IP、SSH 22 与加速网络](/assets/images/posts/sing-box部署VLESS-REALITY与Clash导入教程/04-network.png)
+![网络页签：虚拟网络、公共 IP、SSH 22 与加速网络](/assets/images/posts/Azure虚拟机创建与sing-box部署至魔法猫咪教程/04-network.png)
 
 **④ 管理页签与创建**
 
 - **管理页签**：**自动关闭**选 `关`、**备份**选 `关`（其余监视、高级、标记全部默认）。
 - **检查 + 创建**：核对摘要（Japan East、可用区 3、`B2ats v2`、`64 GiB` Premium SSD）无误后点「创建」。若第 ① 步选了「生成新密钥对」，此时先下载保存 `.pem` 私钥；部署约 2~3 分钟完成后点「转到资源」记下**公共 IP 地址**。
 
-![检查 + 创建页的配置摘要](/assets/images/posts/sing-box部署VLESS-REALITY与Clash导入教程/05-review.png)
+![检查 + 创建页的配置摘要](/assets/images/posts/Azure虚拟机创建与sing-box部署至魔法猫咪教程/05-review.png)
 
 ### 3. 登录并切换 root
 
@@ -92,7 +93,7 @@ ssh -i 你的私钥文件路径 azureuser@<公共IP>
 - **方式二：通过 Azure 门户的 Azure CLI 直接连接**（不想在本地折腾终端或私钥时最省事）：
   进入虚拟机页面左侧 **「连接」** → 找到 **「更多连接方式」** 卡片 → 点击 **「通过 Azure CLI 连接」**，即可在浏览器中快速连接到虚拟机。
 
-![使用 Azure CLI 的 SSH 连接虚拟机](/assets/images/posts/sing-box部署VLESS-REALITY与Clash导入教程/07-azure-cli-ssh.png)
+![使用 Azure CLI 的 SSH 连接虚拟机](/assets/images/posts/Azure虚拟机创建与sing-box部署至魔法猫咪教程/07-azure-cli-ssh.png)
 
 Azure 的 Ubuntu 虚拟机默认锁定 `root` 密码，但 `azureuser` 有免密 sudo。运行 `233boy/sing-box` 必须使用 `root` 权限，登录后立即执行：
 
@@ -232,7 +233,7 @@ vless://11111111-2222-3333-4444-555555555555@203.0.113.10:8888?encryption=none&f
 
 3. 保存后等待约 1 分钟生效。（Azure Ubuntu 24.04 默认未开启 `ufw`；如你手动开启过 `ufw`，需额外执行 `sudo ufw allow 8888/tcp`。）
 
-![安全组入站规则：SSH 22 与 allow-8888](/assets/images/posts/sing-box部署VLESS-REALITY与Clash导入教程/06-nsg-8888.png)
+![安全组入站规则：SSH 22 与 allow-8888](/assets/images/posts/Azure虚拟机创建与sing-box部署至魔法猫咪教程/06-nsg-8888.png)
 
 ---
 
@@ -284,6 +285,10 @@ vless://11111111-2222-3333-4444-555555555555@203.0.113.10:8888?encryption=none&f
 - **核对免费额度**：计费数据有延迟，创建**第二天**去 Azure「成本管理 + 计费」→「成本分析」确认计算显示 `B2ats v2 - Free`（¥0）、磁盘显示 `P6 Disks - Free`（¥0），只有公网 IP 在按约 ¥0.80/天扣费。
 - **预算告警**：建议在「成本管理 → 预算」添加每月 ¥35 的告警，防止配置选错多扣钱。
 - **删机清理**：日后不再使用时，删除虚拟机务必勾选连带删除 OS 磁盘与网络接口，并**手动删除闲置的公共 IP、安全组和虚拟网络**（闲置静态公共 IP 每月仍会扣约 ¥25）。
+
+---
+
+> **规范使用网络提示**：请严格遵守当地法律法规与微软 Azure 服务条款，本文内容仅用于个人学习、技术研究与开发测试等正当场景；节点请仅限本人自用，切勿公开分享、转售或用于 BT 下载、端口扫描等滥用行为（既容易触发学生订阅风控封号，也会迅速耗尽每月 15 GB 免费出站流量）。
 
 ---
 
